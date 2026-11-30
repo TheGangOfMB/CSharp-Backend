@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:v="using:TobaccoAssistant.App.Views"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             xmlns:conv="using:TobaccoAssistant.App.Converters"
+             x:Class="TobaccoAssistant.App.Views.ProductView"
+             x:DataType="vm:ProductViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,4,32,40" Spacing="26" Classes="fadein">
+      <!-- Hero -->
+      <Grid ColumnDefinitions="Auto,*">
+        <c:ProductImage Grid.Column="0" Width="400" Height="400" CornerRadius="18" Source="{Binding Image}" HasImage="{Binding Item.HasImage}"
+                        Monogram="{Binding Item.Monogram}" MonogramSize="96" ImagePadding="28"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Margin="32,4,0,0" Spacing="14">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Border Classes="badge accent"><TextBlock Text="{Binding Item.Category}" /></Border>
+            <Border Classes="badge" Classes.green="{Binding Item.InStock}" Classes.gray="{Binding !Item.InStock}"><TextBlock Text="{Binding Item.StockText}" /></Border>
+            <Border Classes="badge" IsVisible="{Binding Item.HasPrice}"><TextBlock Text="{Binding Item.RetailPrice}" /></Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="overline" Text="{Binding Product.Brand}" FontSize="12" />
+            <SelectableTextBlock Text="{Binding Product.Name}" FontSize="30" FontWeight="SemiBold" LetterSpacing="-0.5" TextWrapping="Wrap" />
+            <TextBlock Classes="muted" FontSize="14.5" Text="{Binding Product.Summary}" TextWrapping="Wrap" IsVisible="{Binding HasSummary}" LineHeight="21" />
+          </StackPanel>
+
+          <!-- ключевые характеристики -->
+          <ItemsControl ItemsSource="{Binding KeySpecs}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:KeySpec">
+                <Border Classes="card" Padding="14,12" Margin="0,0,10,0">
+                  <StackPanel Spacing="8">
+                    <Path Classes="icon" Width="16" Height="16" HorizontalAlignment="Left" Stroke="{DynamicResource Accent}" Data="{Binding Icon, Converter={x:Static conv:Converters.Icon}}" />
+                    <StackPanel Spacing="1">
+                      <TextBlock Text="{Binding Value}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                      <TextBlock Classes="caption muted" Text="{Binding Label}" />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <WrapPanel>
+            <Button Classes="primary" Margin="0,0,8,8" Command="{Binding CheckCompatCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconLink}" Width="16" Height="16" />
+                <TextBlock Text="Проверить совместимость" Foreground="{DynamicResource OnAccent}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="0,0,8,8" Command="{Binding ToggleFavoriteCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconStar}" Width="16" Height="16" Fill="{DynamicResource Yellow}" Stroke="{DynamicResource Yellow}" IsVisible="{Binding IsFavorite}" />
+                <Path Classes="icon" Data="{StaticResource IconStar}" Width="16" Height="16" IsVisible="{Binding !IsFavorite}" />
+                <TextBlock Text="В избранном" IsVisible="{Binding IsFavorite}" />
+                <TextBlock Text="В избранное" IsVisible="{Binding !IsFavorite}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="0,0,8,8" Command="{Binding ToggleStockCommand}" ToolTip.Tip="Быстро отметить наличие">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconPackage}" Width="16" Height="16" />
+                <TextBlock Text="Отметить «нет в наличии»" IsVisible="{Binding Item.InStock}" />
+                <TextBlock Text="Отметить «в наличии»" IsVisible="{Binding !Item.InStock}" />
+              </StackPanel>
+            </Button>
+            <Button Margin="0,0,8,8" Command="{Binding EditCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconEdit}" Width="16" Height="16" />
+                <TextBlock Text="Редактировать" />
+              </StackPanel>
+            </Button>
+          </WrapPanel>
+        </StackPanel>
+      </Grid>
+
+      <!-- Ограничения совместимости -->
+      <Border CornerRadius="14" Padding="18,14" Background="{DynamicResource YellowSoft}" BorderBrush="{DynamicResource Yellow}" BorderThickness="1" IsVisible="{Binding HasLimitations}">
+        <Grid ColumnDefinitions="Auto,*">
+          <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Yellow}" Width="20" Height="20" VerticalAlignment="Top" />
+          <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
+            <TextBlock Classes="h3" Text="Важные ограничения совместимости" />
+            <SelectableTextBlock Text="{Binding Product.Limitations}" TextWrapping="Wrap" LineHeight="20" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Характеристики + особенности -->
+      <Grid ColumnDefinitions="*,24,*">
+        <Border Grid.Column="0" Classes="card" Padding="20,16" VerticalAlignment="Top">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="h2" Text="Технические характеристики" />
+            <ItemsControl ItemsSource="{Binding Specs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:SpecRow">
+                  <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="0,9">
+                    <Grid ColumnDefinitions="0.9*,1.1*">
+                      <TextBlock Classes="muted" Text="{Binding Label}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontWeight="Medium" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <StackPanel Grid.Column="2" Spacing="24">
+          <Border Classes="card" Padding="20,16" IsVisible="{Binding HasFeatures}">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h2" Text="Особенности конструкции" />
+              <ItemsControl ItemsSource="{Binding Features}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="x:String">
+                    <Grid ColumnDefinitions="Auto,*" Margin="0,5">
+                      <Path Classes="icon" Data="{StaticResource IconCheck}" Width="14" Height="14" Stroke="{DynamicResource Green}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                      <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="{Binding}" TextWrapping="Wrap" LineHeight="20" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <Border Classes="card" Padding="20,16">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="h2" Text="Источники" />
+                <Border Grid.Column="1" Classes="badge"><TextBlock Text="{Binding VerifiedText}" /></Border>
+              </Grid>
+              <TextBlock Classes="caption muted" Text="{Binding SourceKindText}" />
+              <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:SourceLink">
+                    <Button Classes="link" Margin="0,4" HorizontalAlignment="Left" ToolTip.Tip="{Binding Url}"
+                            Command="{Binding $parent[UserControl].((vm:ProductViewModel)DataContext).OpenSourceCommand}" CommandParameter="{Binding}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="icon" Data="{StaticResource IconExternal}" Width="13" Height="13" Stroke="{DynamicResource Accent}" />
+                        <TextBlock Text="{Binding Url}" Foreground="{DynamicResource Accent}" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <!-- Совместимые -->
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="{Binding CompatTitle}" />
+          <TextBlock Classes="muted caption" Text="{Binding CompatSubtitle}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Compatible}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:CompatItem"><v:CompatCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+      <StackPanel Spacing="14" IsVisible="{Binding HasUnverified}">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Нет проверенных данных" />
+          <TextBlock Classes="muted caption" Text="Посадка может подходить, но производитель совместимость не подтверждает — уточняйте перед продажей" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Unverified}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:CompatItem"><v:CompatCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

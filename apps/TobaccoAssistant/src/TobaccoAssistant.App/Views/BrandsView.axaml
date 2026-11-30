@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.BrandsView"
+             x:DataType="vm:BrandsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,4,32,40" Spacing="20" Classes="fadein">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="Бренды" />
+        <TextBlock Classes="muted" Text="Производители в базе. Нажмите на бренд, чтобы открыть его ассортимент." />
+      </StackPanel>
+      <ItemsControl ItemsSource="{Binding Brands}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:BrandItem">
+            <Button Classes="tile" Margin="0,0,14,14" Command="{Binding $parent[UserControl].((vm:BrandsViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}">
+              <Border Classes="card hoverlift" Width="300" Padding="16">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="SemiBold" LetterSpacing="-0.3" />
+                    <TextBlock Classes="caption muted" Text="{Binding CountsText}" />
+                    <TextBlock Classes="caption subtle" Text="{Binding Lines}" TextTrimming="CharacterEllipsis" MaxWidth="180" />
+                    <Border Classes="badge" HorizontalAlignment="Left" Margin="0,4,0,0" Classes.green="{Binding HasStock}" Classes.gray="{Binding !HasStock}">
+                      <TextBlock Text="{Binding StockText}" />
+                    </Border>
+                  </StackPanel>
+                  <c:ProductImage Grid.Column="1" Width="96" Height="96" CornerRadius="12" Source="{Binding Image}" HasImage="False" Monogram="{Binding Monogram}" MonogramSize="26" ImagePadding="6" />
+                </Grid>
+              </Border>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:v="using:TobaccoAssistant.App.Views"
+             xmlns:conv="using:TobaccoAssistant.App.Converters"
+             x:Class="TobaccoAssistant.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,8,32,40" Spacing="28" Classes="fadein">
+      <!-- Hero -->
+      <Border CornerRadius="18" Padding="30,28" ClipToBounds="True" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Offset="0" Color="{DynamicResource AccentSoftColor}" />
+            <GradientStop Offset="0.55" Color="{DynamicResource SurfaceColor}" />
+            <GradientStop Offset="1" Color="{DynamicResource SurfaceColor}" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="10">
+            <TextBlock Classes="overline" Text="TOBACCO ASSISTANT" Foreground="{DynamicResource Accent}" />
+            <TextBlock Classes="h1" Text="{Binding Greeting}" />
+            <TextBlock Classes="muted" FontSize="14.5" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left"
+                       Text="Начните вводить название в строке поиска сверху — устройство, картридж или испаритель. Опечатки, русские названия и сопротивление тоже понимаются." />
+            <WrapPanel Margin="0,8,0,0">
+              <TextBlock Classes="caption subtle" Text="Попробуйте:" VerticalAlignment="Center" Margin="0,0,8,6" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="иксрос 0.8" Command="{Binding QuickSearchCommand}" CommandParameter="иксрос 0.8" Background="{DynamicResource Surface2}" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="вмейт v4" Command="{Binding QuickSearchCommand}" CommandParameter="вмейт v4" Background="{DynamicResource Surface2}" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="гиквейп b0.4" Command="{Binding QuickSearchCommand}" CommandParameter="гиквейп b0.4" Background="{DynamicResource Surface2}" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="калибурн г5" Command="{Binding QuickSearchCommand}" CommandParameter="калибурн г5" Background="{DynamicResource Surface2}" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="миникан 0.4" Command="{Binding QuickSearchCommand}" CommandParameter="миникан 0.4" Background="{DynamicResource Surface2}" />
+              <Button Classes="ghost" Padding="10,5" Margin="0,0,6,6" Content="xlim pro 4" Command="{Binding QuickSearchCommand}" CommandParameter="xlim pro 4" Background="{DynamicResource Surface2}" />
+            </WrapPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" Margin="24,0,0,0">
+            <Button Classes="primary" Command="{Binding GoCommand}" CommandParameter="compat" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconLink}" Width="16" Height="16" />
+                <TextBlock Text="Проверить совместимость" Foreground="{DynamicResource OnAccent}" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding GoCommand}" CommandParameter="all" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconGrid}" Width="16" Height="16" />
+                <TextBlock Text="Открыть каталог" />
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding AddProductCommand}" HorizontalAlignment="Stretch">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconPlus}" Width="16" Height="16" />
+                <TextBlock Text="Добавить товар" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Статистика -->
+      <ItemsControl ItemsSource="{Binding Stats}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:StatTile">
+            <Button Classes="tile" Margin="0,0,12,0" HorizontalAlignment="Stretch" Command="{Binding $parent[UserControl].((vm:HomeViewModel)DataContext).GoCommand}" CommandParameter="{Binding NavKey}">
+              <Border Classes="card hoverlift" Padding="16,14">
+                <StackPanel Spacing="10">
+                  <Border Width="32" Height="32" CornerRadius="9" Background="{DynamicResource AccentSoft}" HorizontalAlignment="Left">
+                    <Path Classes="icon" Width="16" Height="16" Stroke="{DynamicResource Accent}" Data="{Binding Icon, Converter={x:Static conv:Converters.Icon}}" />
+                  </Border>
+                  <StackPanel Spacing="1">
+                    <TextBlock Text="{Binding Value}" FontSize="24" FontWeight="SemiBold" LetterSpacing="-0.5" />
+                    <TextBlock Classes="caption muted" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Недавно просмотренные -->
+      <StackPanel Spacing="14" IsVisible="{Binding HasRecent}">
+        <TextBlock Classes="h2" Text="Недавно просмотренные" />
+        <ItemsControl ItemsSource="{Binding Recent}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:ProductItem"><v:ProductCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Заканчиваются -->
+      <StackPanel Spacing="14" IsVisible="{Binding HasLowStock}">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Заканчиваются" />
+          <TextBlock Classes="muted caption" Text="Осталось 1–2 штуки — пора дозаказать" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding LowStock}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:ProductItem"><v:ProductCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Ходовые расходники -->
+      <StackPanel Spacing="14">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Ходовые расходники" />
+          <TextBlock Classes="muted caption" Text="Позиции, с которых начиналась база магазина" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Featured}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:ProductItem"><v:ProductCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <Border Classes="panel" Padding="16,12">
+        <Grid ColumnDefinitions="Auto,*">
+          <Path Classes="icon" Data="{StaticResource IconInfo}" Width="16" Height="16" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" Margin="10,0,0,0" Classes="caption muted" Text="{Binding DataNote}" TextWrapping="Wrap" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

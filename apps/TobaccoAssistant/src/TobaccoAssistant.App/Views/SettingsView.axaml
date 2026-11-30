@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             x:Class="TobaccoAssistant.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,4,32,40" Spacing="20" MaxWidth="860" HorizontalAlignment="Left" Classes="fadein">
+      <TextBlock Classes="h1" Text="Настройки" />
+
+      <Border Classes="card" Padding="20,16">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="h3" Text="Внешний вид" />
+          <Grid ColumnDefinitions="*,220">
+            <StackPanel><TextBlock Text="Тема оформления" FontWeight="Medium" /><TextBlock Classes="caption muted" Text="Тёмная графитовая, светлая или как в системе" /></StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedIndex="{Binding ThemeIndex}" HorizontalAlignment="Stretch" />
+          </Grid>
+          <Grid ColumnDefinitions="*,220">
+            <StackPanel><TextBlock Text="Вид каталога по умолчанию" FontWeight="Medium" /><TextBlock Classes="caption muted" Text="Плиточный или табличный" /></StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ViewOptions}" SelectedIndex="{Binding ViewIndex}" HorizontalAlignment="Stretch" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel><TextBlock Text="Компактное боковое меню" FontWeight="Medium" /><TextBlock Classes="caption muted" Text="Только иконки — больше места для каталога" /></StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding SidebarCollapsed}" OnContent="" OffContent="" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="20,16">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="h3" Text="Данные и резервные копии" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel><TextBlock Text="Автоматическая резервная копия" FontWeight="Medium" /><TextBlock Classes="caption muted" Text="Раз в день при запуске, хранятся 10 последних" /></StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoBackup}" OnContent="" OffContent="" />
+          </Grid>
+          <TextBlock Classes="caption muted" Text="{Binding BackupsInfo}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Text="Папка данных" FontWeight="Medium" />
+              <SelectableTextBlock Classes="caption" Foreground="{DynamicResource Text2}" Text="{Binding DataDir}" TextWrapping="Wrap" />
+              <TextBlock Classes="caption subtle" Text="Переносная версия: данные лежат рядом с программой" IsVisible="{Binding IsPortable}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <Button Command="{Binding OpenDataDirCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconFolder}" Width="15" Height="15" /><TextBlock Text="Открыть" /></StackPanel>
+              </Button>
+              <Button Command="{Binding BackupNowCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconArchive}" Width="15" Height="15" /><TextBlock Text="Копия сейчас" /></StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+          <Border Height="1" Background="{DynamicResource BorderBrush}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel><TextBlock Text="Обновить из исходной базы" FontWeight="Medium" /><TextBlock Classes="caption muted" TextWrapping="Wrap" Text="Добавит недостающие товары и обновит характеристики из поставки программы. Цены и наличие ваших товаров не трогаются." /></StackPanel>
+            <Button Grid.Column="1" Content="Обновить" Command="{Binding UpdateFromBundleCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel><TextBlock Text="Сбросить каталог" FontWeight="Medium" /><TextBlock Classes="caption muted" TextWrapping="Wrap" Text="Полностью заменить каталог исходной базой (с предварительной резервной копией)." /></StackPanel>
+            <Button Grid.Column="1" Classes="danger" Content="Сбросить" Command="{Binding ResetCatalogCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="20,16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="О программе" />
+          <TextBlock><Run Text="Tobacco Assistant " FontWeight="SemiBold" /><Run Text="{Binding Version}" /></TextBlock>
+          <TextBlock Classes="muted caption" Text="{Binding Stats}" />
+          <TextBlock Classes="muted caption" TextWrapping="Wrap" Text="Справочник работает полностью без интернета, без регистрации; данные хранятся в локальной базе SQLite. Характеристики и совместимость собраны с официальных сайтов производителей — ссылки и дата проверки указаны в карточке каждого товара. Изображения товаров — официальные фото производителей и фото магазинов-продавцов, используются для идентификации товара." />
+          <TextBlock Classes="caption subtle" TextWrapping="Wrap" Text="Горячие клавиши: Ctrl+K — поиск, ↑/↓ и Enter — выбор подсказки, Alt+← — назад, Ctrl+S — сохранить в редакторе." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

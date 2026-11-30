@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:v="using:TobaccoAssistant.App.Views"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.SearchView"
+             x:DataType="vm:SearchViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,4,32,40" Spacing="24" Classes="fadein">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1">
+          <Run Text="«" /><Run Text="{Binding Query}" /><Run Text="»" />
+        </TextBlock>
+        <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- Лучшее совпадение -->
+      <Button Classes="tile" IsVisible="{Binding HasBest}" Command="{Binding OpenCommand}" CommandParameter="{Binding Best}" HorizontalAlignment="Stretch">
+        <Border Classes="card hoverlift" Padding="18">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <c:ProductImage Width="150" Height="150" CornerRadius="12" Source="{Binding Best.Thumb}" HasImage="{Binding Best.HasImage}" Monogram="{Binding Best.Monogram}" />
+            <StackPanel Grid.Column="1" Margin="22,4,12,0" Spacing="8" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="badge accent"><TextBlock Text="Лучшее совпадение" /></Border>
+                <Border Classes="badge"><TextBlock Text="{Binding Best.Category}" /></Border>
+                <Border Classes="badge" Classes.green="{Binding Best.InStock}" Classes.gray="{Binding !Best.InStock}"><TextBlock Text="{Binding Best.StockText}" /></Border>
+              </StackPanel>
+              <TextBlock Classes="overline" Text="{Binding Best.Brand}" />
+              <c:HighlightTextBlock SourceText="{Binding Best.Name}" Spans="{Binding Best.Highlights}" HighlightBrush="{DynamicResource Accent}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Classes="muted">
+                <Run Text="{Binding Best.Resistance}" /><Run Text="  ·  " /><Run Text="{Binding Best.Power}" /><Run Text="  ·  " /><Run Text="{Binding Best.Capacity}" />
+              </TextBlock>
+              <TextBlock Classes="caption" Foreground="{DynamicResource Accent}" Text="{Binding Best.CompatibleText}" />
+            </StackPanel>
+            <Path Grid.Column="2" Classes="icon" Data="{StaticResource IconChevronRight}" />
+          </Grid>
+        </Border>
+      </Button>
+
+      <StackPanel Spacing="14" IsVisible="{Binding HasRelated}">
+        <TextBlock Classes="h2" Text="{Binding RelatedTitle}" />
+        <ItemsControl ItemsSource="{Binding Related}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:CompatItem"><v:CompatCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel Spacing="14" IsVisible="{Binding HasOthers}">
+        <TextBlock Classes="h2" Text="Все результаты" />
+        <ItemsControl ItemsSource="{Binding Others}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:ProductItem"><v:ProductCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Spacing="10" Margin="0,60,0,0">
+        <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource Surface2}" HorizontalAlignment="Center">
+          <Path Classes="icon" Data="{StaticResource IconSearch}" Width="24" Height="24" />
+        </Border>
+        <TextBlock Classes="h3" HorizontalAlignment="Center" Text="Ничего не найдено" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

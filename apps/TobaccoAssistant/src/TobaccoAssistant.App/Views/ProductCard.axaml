@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.ProductCard"
+             x:DataType="vm:ProductItem">
+  <Button Classes="tile" Margin="0,0,14,14"
+          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenItemCommand}" CommandParameter="{Binding}">
+    <Border Classes="card hoverlift" Width="232" ClipToBounds="True">
+      <StackPanel>
+        <Panel Height="176">
+          <c:ProductImage CornerRadius="13,13,0,0" Source="{Binding Thumb}" HasImage="{Binding HasImage}" Monogram="{Binding Monogram}" />
+          <Border Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}"
+                  HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
+            <TextBlock Text="{Binding StockText}" />
+          </Border>
+          <Path Classes="icon" Data="{StaticResource IconStar}" Fill="{DynamicResource Yellow}" Stroke="{DynamicResource Yellow}"
+                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12" Width="15" Height="15" IsVisible="{Binding IsFavorite}" />
+        </Panel>
+        <StackPanel Margin="14,12,14,14" Spacing="7">
+          <TextBlock Classes="overline" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding Brand}" /><Run Text=" · " /><Run Text="{Binding Category}" />
+          </TextBlock>
+          <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}" HighlightBrush="{DynamicResource Accent}"
+                                FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" MaxLines="2" Height="38" TextTrimming="CharacterEllipsis" />
+          <WrapPanel>
+            <Border Classes="badge" Margin="0,0,5,5" IsVisible="{Binding HasResistance}" ToolTip.Tip="Сопротивление">
+              <TextBlock Text="{Binding Resistance}" />
+            </Border>
+            <Border Classes="badge" Margin="0,0,5,5" IsVisible="{Binding HasCapacity}" ToolTip.Tip="Объём">
+              <TextBlock Text="{Binding Capacity}" />
+            </Border>
+            <Border Classes="badge" Margin="0,0,5,5" IsVisible="{Binding HasPower}" ToolTip.Tip="Мощность">
+              <TextBlock Text="{Binding Power}" />
+            </Border>
+          </WrapPanel>
+          <TextBlock Classes="caption muted" Text="{Binding ShortSpecs}" TextTrimming="CharacterEllipsis" />
+          <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2" />
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconLink}" Stroke="{DynamicResource Accent}" />
+            <TextBlock Grid.Column="1" Margin="7,0,0,0" Classes="caption" Foreground="{DynamicResource Text2}" Text="{Binding CompatibleCardText}" ToolTip.Tip="{Binding CompatibleText}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="caption" FontWeight="SemiBold" Text="{Binding RetailPrice}" IsVisible="{Binding HasPrice}" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Button>
+</UserControl>

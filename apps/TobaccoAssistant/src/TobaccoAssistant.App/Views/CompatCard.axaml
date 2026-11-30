@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.CompatCard"
+             x:DataType="vm:CompatItem">
+  <Button Classes="tile" Margin="0,0,14,14"
+          Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenCompatItemCommand}" CommandParameter="{Binding}">
+    <Border Classes="card hoverlift" Width="248" ClipToBounds="True">
+      <StackPanel>
+        <Panel Height="150">
+          <c:ProductImage CornerRadius="13,13,0,0" Source="{Binding Item.Thumb}" HasImage="{Binding Item.HasImage}" Monogram="{Binding Item.Monogram}" />
+          <Border Classes="badge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
+                  Classes.green="{Binding IsConfirmed}" Classes.yellow="{Binding IsLimited}" Classes.gray="{Binding IsUnknown}" Classes.red="{Binding IsIncompatible}">
+            <TextBlock Text="{Binding LevelText}" />
+          </Border>
+          <Border Classes="badge" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+                  Classes.green="{Binding Item.InStock}" Classes.gray="{Binding !Item.InStock}">
+            <TextBlock Text="{Binding Item.StockShort}" />
+          </Border>
+        </Panel>
+        <StackPanel Margin="14,11,14,14" Spacing="6">
+          <TextBlock Classes="overline" Text="{Binding Item.Brand}" />
+          <TextBlock Text="{Binding Item.Name}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="caption muted" TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding Item.Resistance}" /><Run Text=" · " /><Run Text="{Binding Item.Capacity}" /><Run Text=" · " /><Run Text="{Binding Item.Power}" />
+          </TextBlock>
+          <TextBlock Classes="caption" Foreground="{DynamicResource Text2}" Text="{Binding Note}" TextWrapping="Wrap" MaxLines="3"
+                     TextTrimming="CharacterEllipsis" IsVisible="{Binding HasNote}" ToolTip.Tip="{Binding Note}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Button>
+</UserControl>

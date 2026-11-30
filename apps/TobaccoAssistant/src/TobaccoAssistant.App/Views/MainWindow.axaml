@@ -1,0 +1,208 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+        xmlns:v="using:TobaccoAssistant.App.Views"
+        xmlns:c="using:TobaccoAssistant.App.Controls"
+        x:Class="TobaccoAssistant.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Tobacco Assistant"
+        Icon="/Assets/app-256.png"
+        Width="1360" Height="860" MinWidth="880" MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="44">
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:HomeViewModel"><v:HomeView /></DataTemplate>
+    <DataTemplate DataType="vm:CatalogViewModel"><v:CatalogView /></DataTemplate>
+    <DataTemplate DataType="vm:ProductViewModel"><v:ProductView /></DataTemplate>
+    <DataTemplate DataType="vm:SearchViewModel"><v:SearchView /></DataTemplate>
+    <DataTemplate DataType="vm:CompatibilityViewModel"><v:CompatibilityView /></DataTemplate>
+    <DataTemplate DataType="vm:BrandsViewModel"><v:BrandsView /></DataTemplate>
+    <DataTemplate DataType="vm:ManageViewModel"><v:ManageView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+  </Window.DataTemplates>
+
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Alt+Left" Command="{Binding GoBackCommand}" />
+    <KeyBinding Gesture="BrowserBack" Command="{Binding GoBackCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Styles>
+    <Style Selector="Border#Sidebar">
+      <Setter Property="Width" Value="240" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Width" Duration="0:0:0.2" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed">
+      <Setter Property="Width" Value="68" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed :is(Control).wide">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed ListBox.nav ListBoxItem">
+      <Setter Property="Padding" Value="15,0" />
+    </Style>
+  </Window.Styles>
+
+  <Panel>
+    <Grid ColumnDefinitions="Auto,*">
+      <!-- ============ Боковое меню ============ -->
+      <Border x:Name="Sidebar" Grid.Column="0" Background="{DynamicResource SidebarBg}"
+              BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="10,12,10,12">
+          <!-- логотип -->
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="6,6,0,18" IsHitTestVisible="False">
+            <Border Width="34" Height="34" CornerRadius="10" ClipToBounds="True">
+              <Image Source="/Assets/app-256.png" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center" Classes="wide">
+              <TextBlock Text="Tobacco Assistant" FontWeight="SemiBold" FontSize="14.5" />
+              <TextBlock Text="Справочник продавца" Classes="subtle caption" />
+            </StackPanel>
+          </Grid>
+
+          <!-- низ: статус и сворачивание -->
+          <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+            <Border Classes="panel wide" Padding="12,10">
+              <StackPanel Spacing="3">
+                <TextBlock Classes="overline" Text="КАТАЛОГ" />
+                <TextBlock Classes="caption muted">
+                  <Run Text="{Binding ProductCount}" />
+                  <Run Text=" товаров · " />
+                  <Run Text="{Binding InStockCount}" />
+                  <Run Text=" в наличии" />
+                </TextBlock>
+                <TextBlock Classes="caption subtle" Text="Работает без интернета" />
+              </StackPanel>
+            </Border>
+            <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="13,8"
+                    Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="Свернуть / развернуть меню">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <Path Classes="icon" Data="{StaticResource IconMenu}" />
+                <TextBlock Classes="wide muted" Text="Свернуть меню" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+
+          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:NavItem">
+                <StackPanel Orientation="Horizontal" Spacing="12" ToolTip.Tip="{Binding Title}">
+                  <Path Classes="icon" Data="{Binding Geometry}" />
+                  <TextBlock Classes="wide" Text="{Binding Title}" VerticalAlignment="Center" FontWeight="Medium" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- ============ Контент ============ -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*">
+        <!-- верхняя панель (служит и заголовком окна) -->
+        <Grid Grid.Row="0" Height="64" ColumnDefinitions="Auto,*,Auto" Margin="20,0,150,0">
+          <Button Grid.Column="0" Classes="icon ghost" Margin="0,0,10,0" Command="{Binding GoBackCommand}"
+                  IsVisible="{Binding CanGoBack}" ToolTip.Tip="Назад (Alt+←)">
+            <Path Classes="icon" Data="{StaticResource IconBack}" />
+          </Button>
+          <Panel Grid.Column="1" MaxWidth="680" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+            <TextBox x:Name="SearchBox" Classes="search" Text="{Binding SearchText}"
+                     Watermark="Поиск: модель, картридж, сопротивление… например «иксрос 0.8»  (Ctrl+K)"
+                     KeyDown="OnSearchKeyDown" GotFocus="OnSearchFocus" />
+            <Path Classes="icon" Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="14,0,0,0"
+                  IsHitTestVisible="False" Stroke="{DynamicResource Text3}" />
+            <Button Classes="icon ghost" Width="30" Height="30" HorizontalAlignment="Right" Margin="0,0,6,0"
+                    Command="{Binding ClearSearchCommand}" IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    ToolTip.Tip="Очистить">
+              <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconX}" />
+            </Button>
+            <Popup x:Name="SuggestPopup" PlacementTarget="{Binding #SearchBox}" Placement="BottomEdgeAlignedLeft"
+                   IsOpen="{Binding IsSuggestOpen, Mode=TwoWay}" IsLightDismissEnabled="True" VerticalOffset="6"
+                   Width="{Binding #SearchBox.Bounds.Width}">
+              <Border Classes="card" Padding="6" BoxShadow="0 18 40 0 #55000000" Background="{DynamicResource Surface}">
+                <StackPanel>
+                  <ListBox Classes="suggest" ItemsSource="{Binding Suggestions}" SelectedItem="{Binding SelectedSuggestion}"
+                           x:Name="SuggestList" Tapped="OnSuggestionTapped" MaxHeight="460">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate DataType="vm:ProductItem">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                          <c:ProductImage Width="44" Height="44" CornerRadius="9" Source="{Binding Thumb}" HasImage="{Binding HasImage}"
+                                          Monogram="{Binding Monogram}" MonogramSize="18" ImagePadding="3" />
+                          <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
+                            <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}"
+                                                  HighlightBrush="{DynamicResource Accent}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="caption muted" TextTrimming="CharacterEllipsis">
+                              <Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding Resistance}" /><Run Text=" · " /><Run Text="{Binding CompatibleText}" />
+                            </TextBlock>
+                          </StackPanel>
+                          <Border Grid.Column="2" Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding StockShort}" />
+                          </Border>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock Classes="caption subtle" Margin="10,6,10,4" Text="{Binding SuggestFooter}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </Popup>
+          </Panel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0">
+            <Button Classes="icon ghost" Command="{Binding ToggleThemeCommand}" ToolTip.Tip="Светлая / тёмная тема">
+              <Panel>
+                <Path Classes="icon" Data="{StaticResource IconSun}" IsVisible="{Binding IsDark}" />
+                <Path Classes="icon" Data="{StaticResource IconMoon}" IsVisible="{Binding !IsDark}" />
+              </Panel>
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <TransitioningContentControl Grid.Row="1" Content="{Binding CurrentPage}">
+          <TransitioningContentControl.PageTransition>
+            <CrossFade Duration="0:0:0.16" />
+          </TransitioningContentControl.PageTransition>
+        </TransitioningContentControl>
+      </Grid>
+    </Grid>
+
+    <!-- ============ Уведомления ============ -->
+    <ItemsControl ItemsSource="{Binding Toasts}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,24" MaxWidth="420">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="vm:ToastItem">
+          <Border Classes="card fadein" Padding="14,11" Margin="0,8,0,0" BoxShadow="0 12 32 0 #44000000">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Panel Width="20" Height="20" VerticalAlignment="Top">
+                <Path Classes="icon" Data="{StaticResource IconCheckCircle}" Stroke="{DynamicResource Green}" IsVisible="{Binding IsOk}" />
+                <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{DynamicResource Red}" IsVisible="{Binding IsError}" />
+              </Panel>
+              <TextBlock Grid.Column="1" Margin="10,0,8,0" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <Button Grid.Column="2" Classes="icon ghost" Width="24" Height="24" VerticalAlignment="Top"
+                      Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).DismissToastCommand}" CommandParameter="{Binding}">
+                <Path Classes="icon" Width="12" Height="12" Data="{StaticResource IconX}" />
+              </Button>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- ============ Диалог подтверждения ============ -->
+    <Panel IsVisible="{Binding IsDialogOpen}" Background="{DynamicResource Overlay}">
+      <Border Classes="card fadein" Width="460" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 24 60 0 #66000000">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{Binding DialogTitle}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding DialogText}" TextWrapping="Wrap" LineHeight="20" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="Отмена" Command="{Binding DialogResultCommand}" CommandParameter="0" IsCancel="True" />
+            <Button Content="{Binding DialogConfirm}" Command="{Binding DialogResultCommand}" CommandParameter="1"
+                    Classes.primary="{Binding !DialogDanger}" Classes.danger="{Binding DialogDanger}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Panel>
+  </Panel>
+</Window>

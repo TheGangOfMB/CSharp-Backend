@@ -1,0 +1,182 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:v="using:TobaccoAssistant.App.Views"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             xmlns:conv="using:TobaccoAssistant.App.Converters"
+             x:Class="TobaccoAssistant.App.Views.CatalogView"
+             x:DataType="vm:CatalogViewModel">
+  <Grid RowDefinitions="Auto,*" Margin="32,4,0,0" Classes="fadein">
+    <!-- Заголовок и панель инструментов -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,32,18">
+      <StackPanel Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="h1" Text="{Binding Title}" />
+          <Border Classes="badge accent" VerticalAlignment="Center"><TextBlock Text="{Binding CountText}" /></Border>
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding Subtitle}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+        <Button Classes="icon" Command="{Binding ToggleFiltersCommand}" ToolTip.Tip="Показать / скрыть фильтры">
+          <Path Classes="icon" Data="{StaticResource IconFilter}" />
+        </Button>
+        <Panel Width="220">
+          <TextBox Text="{Binding FilterText}" Watermark="Фильтр в разделе" Padding="34,7,10,7" />
+          <Path Classes="icon" Data="{StaticResource IconSearch}" Width="15" Height="15" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" Stroke="{DynamicResource Text3}" />
+        </Panel>
+        <ComboBox ItemsSource="{Binding SortOptions}" SelectedIndex="{Binding SortIndex}" Width="200" ToolTip.Tip="Сортировка" />
+        <Border Background="{DynamicResource Surface2}" CornerRadius="9" Padding="3" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <ToggleButton Classes="seg" IsChecked="{Binding !IsTable, Mode=OneWay}" Command="{Binding SetGridCommand}" ToolTip.Tip="Плитка">
+              <Path Classes="icon" Data="{StaticResource IconGrid}" Width="16" Height="16" />
+            </ToggleButton>
+            <ToggleButton Classes="seg" IsChecked="{Binding IsTable, Mode=OneWay}" Command="{Binding SetTableCommand}" ToolTip.Tip="Таблица">
+              <Path Classes="icon" Data="{StaticResource IconTable}" Width="16" Height="16" />
+            </ToggleButton>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*">
+      <!-- Фильтры -->
+      <Border Grid.Column="0" Width="250" Margin="0,0,20,24" Classes="card" Padding="0" IsVisible="{Binding FiltersVisible}" VerticalAlignment="Top">
+        <ScrollViewer MaxHeight="2000" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="16" Spacing="18">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="h3" Text="Фильтры" VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="link" Content="Сбросить" Command="{Binding ResetFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
+            </Grid>
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="overline" Text="НАЛИЧИЕ" />
+              <WrapPanel>
+                <ToggleButton Classes="chip" Margin="0,0,6,6" Content="Все" IsChecked="{Binding StockFilter, Converter={x:Static conv:Converters.IndexEquals}, ConverterParameter=0, Mode=OneWay}" Command="{Binding SetStockCommand}" CommandParameter="0" />
+                <ToggleButton Classes="chip" Margin="0,0,6,6" Content="В наличии" IsChecked="{Binding StockFilter, Converter={x:Static conv:Converters.IndexEquals}, ConverterParameter=1, Mode=OneWay}" Command="{Binding SetStockCommand}" CommandParameter="1" />
+                <ToggleButton Classes="chip" Margin="0,0,6,6" Content="Нет" IsChecked="{Binding StockFilter, Converter={x:Static conv:Converters.IndexEquals}, ConverterParameter=2, Mode=OneWay}" Command="{Binding SetStockCommand}" CommandParameter="2" />
+              </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding ShowCategoryFilter}">
+              <TextBlock Classes="overline" Text="КАТЕГОРИЯ" />
+              <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:FilterOption">
+                    <ToggleButton Classes="chip" Margin="0,0,6,6" IsChecked="{Binding IsChecked}">
+                      <TextBlock><Run Text="{Binding Label}" /><Run Text="  " /><Run Text="{Binding Count}" Foreground="{DynamicResource Text3}" /></TextBlock>
+                    </ToggleButton>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
+              <TextBlock Classes="overline" Text="ПРОИЗВОДИТЕЛЬ" />
+              <ItemsControl ItemsSource="{Binding Brands}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:FilterOption">
+                    <CheckBox IsChecked="{Binding IsChecked}" Padding="8,0,0,0" MinHeight="28">
+                      <Grid ColumnDefinitions="*,Auto" Width="170">
+                        <TextBlock Text="{Binding Label}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="subtle caption" VerticalAlignment="Center" />
+                      </Grid>
+                    </CheckBox>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding Resistances.Count, Converter={x:Static conv:Converters.Positive}}">
+              <TextBlock Classes="overline" Text="СОПРОТИВЛЕНИЕ" />
+              <ItemsControl ItemsSource="{Binding Resistances}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:FilterOption">
+                    <ToggleButton Classes="chip" Margin="0,0,6,6" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding Capacities.Count, Converter={x:Static conv:Converters.Positive}}">
+              <TextBlock Classes="overline" Text="ОБЪЁМ КАРТРИДЖА" />
+              <ItemsControl ItemsSource="{Binding Capacities}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:FilterOption">
+                    <ToggleButton Classes="chip" Margin="0,0,6,6" Content="{Binding Label}" IsChecked="{Binding IsChecked}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+              <TextBlock Classes="overline" Text="МОЩНОСТЬ, ВТ" />
+              <TextBox Text="{Binding PowerText}" Watermark="Например, 25" />
+              <TextBlock Classes="caption subtle" TextWrapping="Wrap" Text="Покажет устройства и расходники, у которых эта мощность входит в рабочий диапазон" />
+            </StackPanel>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <!-- Результаты: плитка -->
+      <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsTable}">
+        <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,18,24">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate><DataTemplate DataType="vm:ProductItem"><v:ProductCard /></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Результаты: таблица -->
+      <Border Grid.Column="1" Classes="card" Margin="0,0,32,24" IsVisible="{Binding IsTable}" ClipToBounds="True">
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedRow}" IsReadOnly="True" CanUserSortColumns="True"
+                  RowHeight="52" CanUserResizeColumns="True">
+          <DataGrid.Columns>
+            <DataGridTemplateColumn Header="" Width="64" CanUserSort="False">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate DataType="vm:ProductItem">
+                  <c:ProductImage Width="40" Height="40" CornerRadius="8" Source="{Binding Thumb}" HasImage="{Binding HasImage}" Monogram="{Binding Monogram}" MonogramSize="16" ImagePadding="2" />
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTemplateColumn Header="Название" Width="*" MinWidth="220" SortMemberPath="Name">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate DataType="vm:ProductItem">
+                  <StackPanel VerticalAlignment="Center" Margin="4,0">
+                    <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}" HighlightBrush="{DynamicResource Accent}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="caption subtle" Text="{Binding Brand}" />
+                  </StackPanel>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Категория" Binding="{Binding Category}" Width="120" />
+            <DataGridTextColumn Header="Сопротивл." Binding="{Binding Resistance}" Width="110" />
+            <DataGridTextColumn Header="Мощность" Binding="{Binding Power}" Width="105" />
+            <DataGridTextColumn Header="Объём" Binding="{Binding Capacity}" Width="120" />
+            <DataGridTextColumn Header="Совм." Binding="{Binding CompatibleCount}" Width="70" />
+            <DataGridTemplateColumn Header="Наличие" Width="100" SortMemberPath="Quantity">
+              <DataGridTemplateColumn.CellTemplate>
+                <DataTemplate DataType="vm:ProductItem">
+                  <Border Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0">
+                    <TextBlock Text="{Binding StockShort}" />
+                  </Border>
+                </DataTemplate>
+              </DataGridTemplateColumn.CellTemplate>
+            </DataGridTemplateColumn>
+            <DataGridTextColumn Header="Цена" Binding="{Binding RetailPrice}" Width="100" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Border>
+
+      <!-- Пусто -->
+      <StackPanel Grid.Column="1" IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="0,0,0,80">
+        <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource Surface2}" HorizontalAlignment="Center">
+          <Path Classes="icon" Data="{StaticResource IconSearch}" Width="24" Height="24" />
+        </Border>
+        <TextBlock Classes="h3" HorizontalAlignment="Center" Text="{Binding EmptyText}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360" />
+        <Button HorizontalAlignment="Center" Content="Сбросить фильтры" Command="{Binding ResetFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</UserControl>

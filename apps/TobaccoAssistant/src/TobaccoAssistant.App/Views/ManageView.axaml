@@ -1,0 +1,273 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.ManageView"
+             x:DataType="vm:ManageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource Text2}" />
+      <Setter Property="Margin" Value="0,0,0,5" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*" Margin="32,4,32,20" Classes="fadein">
+    <!-- Заголовок и операции с базой -->
+    <StackPanel Spacing="12" Margin="0,0,0,16">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="h1" Text="Управление каталогом" />
+        <TextBlock Classes="muted" Text="{Binding StockValueText}" />
+      </StackPanel>
+      <WrapPanel>
+        <Button Margin="0,0,6,6" Command="{Binding ImportCommand}" ToolTip.Tip="Загрузить каталог из файла .zip или .json">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconUpload}" Width="15" Height="15" /><TextBlock Text="Импорт" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Command="{Binding ExportZipCommand}" ToolTip.Tip="Каталог + фото в один архив">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconDownload}" Width="15" Height="15" /><TextBlock Text="Экспорт ZIP" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Command="{Binding ExportJsonCommand}" ToolTip.Tip="Только данные (JSON)">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconDownload}" Width="15" Height="15" /><TextBlock Text="JSON" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Command="{Binding ExportCsvCommand}" ToolTip.Tip="Остатки и цены для Excel">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconTable}" Width="15" Height="15" /><TextBlock Text="CSV для Excel" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Command="{Binding BackupCommand}" ToolTip.Tip="Резервная копия базы и фото">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconArchive}" Width="15" Height="15" /><TextBlock Text="Резервная копия" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Command="{Binding RestoreCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconRefresh}" Width="15" Height="15" /><TextBlock Text="Восстановить" /></StackPanel>
+        </Button>
+        <Button Margin="0,0,6,6" Classes="icon" Command="{Binding OpenBackupsCommand}" ToolTip.Tip="Открыть папку резервных копий">
+          <Path Classes="icon" Data="{StaticResource IconFolder}" Width="15" Height="15" />
+        </Button>
+      </WrapPanel>
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="340,20,*">
+      <!-- Список товаров -->
+      <Border Classes="card" Padding="12">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,10">
+            <Grid ColumnDefinitions="*,Auto">
+              <Panel>
+                <TextBox Text="{Binding Query}" Watermark="Найти товар" Padding="34,7,10,7" />
+                <Path Classes="icon" Data="{StaticResource IconSearch}" Width="15" Height="15" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" Stroke="{DynamicResource Text3}" />
+              </Panel>
+              <Button Grid.Column="1" Classes="primary icon" Margin="8,0,0,0" ToolTip.Tip="Добавить товар">
+                <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <MenuItem Header="POD-систему (устройство)" Command="{Binding NewCommand}" CommandParameter="0" />
+                    <MenuItem Header="Картридж" Command="{Binding NewCommand}" CommandParameter="1" />
+                    <MenuItem Header="Испаритель" Command="{Binding NewCommand}" CommandParameter="2" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+            </Grid>
+            <ComboBox SelectedIndex="{Binding CategoryFilter, Converter={x:Static c:IndexShift.PlusOne}}" HorizontalAlignment="Stretch">
+              <ComboBoxItem Content="Все категории" />
+              <ComboBoxItem Content="POD-системы" />
+              <ComboBoxItem Content="Картриджи" />
+              <ComboBoxItem Content="Испарители" />
+            </ComboBox>
+            <TextBlock Classes="caption subtle" Text="{Binding CountText}" />
+          </StackPanel>
+          <ListBox Classes="plain" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:ProductItem">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <c:ProductImage Width="38" Height="38" CornerRadius="8" Source="{Binding Thumb}" HasImage="{Binding HasImage}" Monogram="{Binding Monogram}" MonogramSize="15" ImagePadding="2" />
+                  <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="caption subtle" TextTrimming="CharacterEllipsis"><Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding RetailPrice}" /></TextBlock>
+                  </StackPanel>
+                  <Border Grid.Column="2" Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StockShort}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Редактор -->
+      <Panel Grid.Column="2">
+        <Border Classes="card" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNull}}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="420">
+            <Border Width="56" Height="56" CornerRadius="16" Background="{DynamicResource Surface2}" HorizontalAlignment="Center">
+              <Path Classes="icon" Data="{StaticResource IconEdit}" Width="22" Height="22" />
+            </Border>
+            <TextBlock Classes="h3" HorizontalAlignment="Center" Text="Выберите товар слева или добавьте новый" />
+            <TextBlock Classes="muted caption" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="Здесь редактируются характеристики, фото, цены, остатки и совместимость. Все изменения сразу сохраняются в локальную базу SQLite." />
+          </StackPanel>
+        </Border>
+        <ContentControl Content="{Binding Editor}" IsVisible="{Binding Editor, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ContentControl.ContentTemplate>
+            <DataTemplate DataType="vm:EditorViewModel">
+              <Border Classes="card" ClipToBounds="True">
+                <DockPanel>
+                  <!-- панель действий -->
+                  <Border DockPanel.Dock="Top" Padding="20,14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Spacing="2">
+                        <TextBlock Classes="overline" Text="{Binding Header}" />
+                        <TextBlock Classes="h2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Command="{Binding $parent[UserControl].((vm:ManageViewModel)DataContext).OpenInCatalogCommand}" IsVisible="{Binding !IsNew}">
+                          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconExternal}" Width="15" Height="15" /><TextBlock Text="Открыть" /></StackPanel>
+                        </Button>
+                        <Button Classes="danger" Command="{Binding $parent[UserControl].((vm:ManageViewModel)DataContext).DeleteSelectedCommand}" IsVisible="{Binding !IsNew}">
+                          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconTrash}" Width="15" Height="15" /><TextBlock Text="Удалить" /></StackPanel>
+                        </Button>
+                        <Button Classes="primary" Command="{Binding SaveCommand}" HotKey="Ctrl+S">
+                          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconSave}" Width="15" Height="15" /><TextBlock Text="Сохранить" Foreground="{DynamicResource OnAccent}" /></StackPanel>
+                        </Button>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="20" Spacing="22">
+                      <Border CornerRadius="10" Padding="14,10" Background="{DynamicResource RedSoft}" IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Red}" TextWrapping="Wrap" />
+                      </Border>
+
+                      <!-- Основное + фото -->
+                      <Grid ColumnDefinitions="*,20,220">
+                        <StackPanel Spacing="12">
+                          <TextBlock Classes="h3" Text="Основное" />
+                          <StackPanel><TextBlock Classes="label" Text="Название *" /><TextBox Text="{Binding Name}" Watermark="Например: Vaporesso XROS 6" /></StackPanel>
+                          <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel><TextBlock Classes="label" Text="Производитель *" /><AutoCompleteBox Text="{Binding Brand}" ItemsSource="{Binding KnownBrands}" FilterMode="StartsWithOrdinal" Watermark="Vaporesso" MinimumPrefixLength="0" /></StackPanel>
+                            <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Категория" /><ComboBox ItemsSource="{Binding CategoryOptions}" SelectedIndex="{Binding CategoryIndex}" HorizontalAlignment="Stretch" /></StackPanel>
+                          </Grid>
+                          <StackPanel>
+                            <TextBlock Classes="label" Text="Система посадки / серия расходников" />
+                            <AutoCompleteBox Text="{Binding Platform}" ItemsSource="{Binding KnownPlatforms}" FilterMode="Contains" Watermark="Например: XROS, VMATE, Geekvape B" MinimumPrefixLength="0" />
+                            <TextBlock Classes="caption subtle" Margin="0,4,0,0" TextWrapping="Wrap" Text="Используется проверкой совместимости: расходники другой системы посадки помечаются как несовместимые." />
+                          </StackPanel>
+                          <StackPanel><TextBlock Classes="label" Text="Другие названия для поиска (через ;)" /><TextBox Text="{Binding Aliases}" Watermark="иксрос; хрос" /></StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="8">
+                          <TextBlock Classes="h3" Text="Фото" />
+                          <c:ProductImage Width="220" Height="220" CornerRadius="12" Source="{Binding ImagePreview}" HasImage="False" Monogram="+" MonogramSize="40" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+                          <Grid ColumnDefinitions="*,6,Auto">
+                            <Button Command="{Binding PickImageCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
+                              <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconImage}" Width="15" Height="15" /><TextBlock Text="Загрузить" /></StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Classes="icon" Command="{Binding RemoveImageCommand}" ToolTip.Tip="Убрать фото">
+                              <Path Classes="icon" Data="{StaticResource IconTrash}" Width="15" Height="15" />
+                            </Button>
+                          </Grid>
+                        </StackPanel>
+                      </Grid>
+
+                      <!-- Характеристики -->
+                      <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="Характеристики" />
+                        <Grid ColumnDefinitions="*,12,*,12,*">
+                          <StackPanel IsVisible="{Binding IsConsumable}"><TextBlock Classes="label" Text="Сопротивление, Ом" /><TextBox Text="{Binding Resistance}" Watermark="0,8" /></StackPanel>
+                          <StackPanel IsVisible="{Binding IsDevice}"><TextBlock Classes="label" Text="Сопротивление от, Ом" /><TextBox Text="{Binding ResistanceMin}" Watermark="0,4" /></StackPanel>
+                          <StackPanel Grid.Column="2" IsVisible="{Binding IsDevice}"><TextBlock Classes="label" Text="Сопротивление до, Ом" /><TextBox Text="{Binding ResistanceMax}" Watermark="3,0" /></StackPanel>
+                          <StackPanel Grid.Column="2" IsVisible="{Binding IsConsumable}"><TextBlock Classes="label" Text="Сопротивление (текстом)" /><TextBox Text="{Binding ResistanceText}" Watermark="0,4 / 0,7 Ом, переключаемое" /></StackPanel>
+                          <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="Объём, мл" /><TextBox Text="{Binding Capacity}" Watermark="3" /></StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,*,12,*">
+                          <StackPanel><TextBlock Classes="label" Text="Мощность от, Вт" /><TextBox Text="{Binding PowerMin}" Watermark="25" /></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Мощность до, Вт" /><TextBox Text="{Binding PowerMax}" Watermark="35" /></StackPanel>
+                          <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="Объём (текстом)" /><TextBox Text="{Binding CapacityText}" Watermark="3 мл / 2 мл (TPD)" /></StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,*,12,*">
+                          <StackPanel><TextBlock Classes="label" Text="Тип заправки" /><TextBox Text="{Binding FillType}" Watermark="Верхняя заправка" /></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Тип испарителя" /><TextBox Text="{Binding CoilType}" Watermark="Mesh" /></StackPanel>
+                          <StackPanel Grid.Column="4" IsVisible="{Binding IsConsumable}"><TextBlock Classes="label" Text="Штук в упаковке" /><TextBox Text="{Binding PackQty}" Watermark="4" /></StackPanel>
+                          <StackPanel Grid.Column="4" IsVisible="{Binding IsDevice}"><TextBlock Classes="label" Text="Аккумулятор, мА·ч" /><TextBox Text="{Binding Battery}" Watermark="1500" /></StackPanel>
+                        </Grid>
+                      </StackPanel>
+
+                      <!-- Ассортимент -->
+                      <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="Ассортимент и цены" />
+                        <Grid ColumnDefinitions="Auto,24,*,12,*,12,*">
+                          <StackPanel><TextBlock Classes="label" Text="Наличие" /><ToggleSwitch IsChecked="{Binding InStock}" OnContent="В наличии" OffContent="Нет" /></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Количество, шт." /><TextBox Text="{Binding Quantity}" /></StackPanel>
+                          <StackPanel Grid.Column="4"><TextBlock Classes="label" Text="Закупочная цена, ₽" /><TextBox Text="{Binding PurchasePrice}" /></StackPanel>
+                          <StackPanel Grid.Column="6"><TextBlock Classes="label" Text="Розничная цена, ₽" /><TextBox Text="{Binding RetailPrice}" /></StackPanel>
+                        </Grid>
+                        <TextBlock Classes="caption" Foreground="{DynamicResource Green}" Text="{Binding Margin}" />
+                      </StackPanel>
+
+                      <!-- Описание -->
+                      <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="Описание" />
+                        <StackPanel><TextBlock Classes="label" Text="Кратко" /><TextBox Text="{Binding Summary}" TextWrapping="Wrap" AcceptsReturn="False" /></StackPanel>
+                        <StackPanel><TextBlock Classes="label" Text="Особенности конструкции (каждая с новой строки)" /><TextBox Text="{Binding Features}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="90" VerticalContentAlignment="Top" /></StackPanel>
+                        <StackPanel><TextBlock Classes="label" Text="Важные ограничения совместимости" /><TextBox Text="{Binding Limitations}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" VerticalContentAlignment="Top" /></StackPanel>
+                        <StackPanel><TextBlock Classes="label" Text="Заметки продавца" /><TextBox Text="{Binding Notes}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="50" VerticalContentAlignment="Top" /></StackPanel>
+                      </StackPanel>
+
+                      <!-- Источники -->
+                      <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="Источники информации" />
+                        <Grid ColumnDefinitions="*,12,180">
+                          <StackPanel><TextBlock Classes="label" Text="Ссылки (каждая с новой строки)" /><TextBox Text="{Binding SourceUrls}" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" VerticalContentAlignment="Top" /></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Дата проверки" /><TextBox Text="{Binding VerifiedOn}" Watermark="ГГГГ-ММ-ДД" /></StackPanel>
+                        </Grid>
+                      </StackPanel>
+
+                      <!-- Совместимость -->
+                      <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="{Binding LinksTitle}" />
+                        <Panel>
+                          <TextBox Text="{Binding LinkQuery}" Watermark="{Binding LinkHint}" Padding="34,7,10,7" />
+                          <Path Classes="icon" Data="{StaticResource IconPlus}" Width="15" Height="15" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" />
+                        </Panel>
+                        <ListBox Classes="plain" ItemsSource="{Binding LinkMatches}" IsVisible="{Binding LinkListOpen}" MaxHeight="260" x:Name="LinkMatchList"
+                                 SelectionChanged="OnLinkPicked">
+                          <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:ProductItem">
+                              <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Path Classes="icon" Data="{StaticResource IconPlus}" Width="14" Height="14" Stroke="{DynamicResource Accent}" />
+                                <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}" HighlightBrush="{DynamicResource Accent}" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ItemsControl ItemsSource="{Binding Links}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:LinkEditItem">
+                              <Border Classes="panel" Padding="12" Margin="0,0,0,8">
+                                <Grid ColumnDefinitions="Auto,*,170,Auto" RowDefinitions="Auto,Auto">
+                                  <c:ProductImage Width="40" Height="40" CornerRadius="8" Source="{Binding Other.Thumb}" HasImage="{Binding Other.HasImage}" Monogram="{Binding Other.Monogram}" MonogramSize="15" ImagePadding="2" />
+                                  <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Other.Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="caption subtle" Text="{Binding Other.Brand}" />
+                                  </StackPanel>
+                                  <ComboBox Grid.Column="2" ItemsSource="{Binding LevelOptions}" SelectedIndex="{Binding LevelIndex}" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                  <Button Grid.Column="3" Classes="icon ghost" Margin="6,0,0,0" ToolTip.Tip="Убрать связь"
+                                          Command="{Binding $parent[ItemsControl].((vm:EditorViewModel)DataContext).RemoveLinkCommand}" CommandParameter="{Binding}">
+                                    <Path Classes="icon" Data="{StaticResource IconX}" Width="14" Height="14" />
+                                  </Button>
+                                  <Grid Grid.Row="1" Grid.ColumnSpan="4" ColumnDefinitions="*,8,*" Margin="0,10,0,0">
+                                    <TextBox Text="{Binding Note}" Watermark="Особенность совместимости (видна продавцу)" />
+                                    <TextBox Grid.Column="2" Text="{Binding SourceUrl}" Watermark="Ссылка на источник" />
+                                  </Grid>
+                                </Grid>
+                              </Border>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </StackPanel>
+                  </ScrollViewer>
+                </DockPanel>
+              </Border>
+            </DataTemplate>
+          </ContentControl.ContentTemplate>
+        </ContentControl>
+      </Panel>
+    </Grid>
+  </Grid>
+</UserControl>
