@@ -160,6 +160,26 @@ Step("slow typing is not a scan", () =>
     if (vm.CurrentPage is BarcodeAssignViewModel) throw new Exception("ручной медленный ввод ошибочно принят за скан");
 });
 
+// --- окошко поверх кассы (скан при неактивном окне справочника) ---
+ScanPopup? popup = null;
+vm.BackgroundScan += pvm => { popup ??= new ScanPopup(); popup.ShowFor(pvm, 10); };
+void PopupShot(string name)
+{
+    try
+    {
+        Pump(10);
+        var f = popup?.CaptureRenderedFrame();
+        if (f is null) { Console.WriteLine($"! {name}: no popup"); errors++; return; }
+        f.Save(Path.Combine(outDir, name + ".png")); Console.WriteLine($"✓ {name}");
+    }
+    catch (Exception ex) { Console.WriteLine($"! {name}: {ex}"); errors++; }
+}
+Step("bg scan known", () => vm.OnGlobalScan("4607012345674", activeWindow: false));
+PopupShot("30-popup-known");
+Step("bg scan unknown", () => vm.OnGlobalScan("4006381333931", activeWindow: false));
+PopupShot("31-popup-unknown");
+Step("popup open", () => { ((ScanPopupViewModel)popup!.DataContext!).Open(); if (vm.CurrentPage is not BarcodeAssignViewModel) throw new Exception("клик по окошку не открыл привязку"); });
+
 var log = Path.Combine(dataDir, "app.log");
 if (File.Exists(log)) { Console.WriteLine("--- app.log ---"); Console.WriteLine(File.ReadAllText(log)); }
 Console.WriteLine(errors == 0 ? "OK: все сценарии выполнены" : $"ОШИБОК: {errors}");

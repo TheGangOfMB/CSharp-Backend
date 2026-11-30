@@ -30,8 +30,14 @@
           <TextBlock Classes="h3" Text="Сканер штрихкодов" />
           <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="20"
                      Text="Подключите USB-сканер (обычный режим «клавиатура», с Enter после кода). Когда окно Tobacco Assistant активно, просто отсканируйте товар — откроется его карточка с наличием и совместимостью. Незнакомый код программа предложит привязать к товару — это делается один раз." />
-          <TextBlock Classes="caption subtle" TextWrapping="Wrap"
-                     Text="Сканер «печатает» в то окно, которое сейчас активно: чтобы пробить товар в кассе, переключитесь в кассовую программу, чтобы найти в справочнике — в Tobacco Assistant. Код можно и вбить вручную в строку поиска." />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+            <StackPanel>
+              <TextBlock Text="Слушать сканер, когда открыта касса" FontWeight="Medium" />
+              <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="Пробиваете товар в кассе — касса получает код как обычно, а справочник в углу экрана показывает, что это за товар, наличие и совместимость. Фокус у кассы не отнимается. Справочник должен быть запущен (можно свернуть)." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding GlobalScanner}" OnContent="" OffContent="" VerticalAlignment="Top" Margin="16,0,0,0" />
+          </Grid>
+          <Button Content="Показать пример окошка" Command="{Binding TestPopupCommand}" HorizontalAlignment="Left" />
           <TextBlock Classes="caption" Foreground="{DynamicResource Text2}">
             <Run Text="Последний скан: " /><Run Text="{Binding LastScan}" FontWeight="SemiBold" />
           </TextBlock>

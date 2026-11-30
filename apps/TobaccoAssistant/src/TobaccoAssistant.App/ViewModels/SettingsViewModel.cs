@@ -14,6 +14,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private int _viewIndex;
     [ObservableProperty] private bool _autoBackup;
     [ObservableProperty] private bool _sidebarCollapsed;
+    [ObservableProperty] private bool _globalScanner;
     public IReadOnlyList<string> ThemeOptions { get; } = ["Тёмная", "Светлая", "Как в Windows"];
     public IReadOnlyList<string> ViewOptions { get; } = ["Плитка", "Таблица"];
     public string DataDir => _main.App.Paths.DataDir;
@@ -31,6 +32,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         _viewIndex = s.CatalogViewMode == "table" ? 1 : 0;
         _autoBackup = s.AutoBackup;
         _sidebarCollapsed = s.SidebarCollapsed;
+        _globalScanner = s.GlobalScanner;
         Refresh();
     }
 
@@ -64,6 +66,23 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         _main.App.Settings.Current.AutoBackup = value;
         _main.App.Settings.Save();
+    }
+
+    partial void OnGlobalScannerChanged(bool value)
+    {
+        _main.App.Settings.Current.GlobalScanner = value;
+        _main.App.Settings.Save();
+        (Avalonia.Application.Current as App)?.SetGlobalScanner(value);
+        _main.Toast(value ? "Сканер слушается и из кассы" : "Сканер работает только в окне справочника");
+    }
+
+    [RelayCommand]
+    private void TestPopup()
+    {
+        var idx = _main.App.Catalog.Index;
+        var sample = idx.Products.FirstOrDefault(p => p.BarcodeList.Any()) ?? idx.Products.First(p => p.InStock || p.IsDevice);
+        var code = sample.BarcodeList.FirstOrDefault() ?? "0000000000000";
+        _main.OnGlobalScan(code, activeWindow: false);
     }
 
     partial void OnSidebarCollapsedChanged(bool value)

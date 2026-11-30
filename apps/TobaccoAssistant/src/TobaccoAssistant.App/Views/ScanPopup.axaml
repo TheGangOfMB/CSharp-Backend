@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+        xmlns:c="using:TobaccoAssistant.App.Controls"
+        x:Class="TobaccoAssistant.App.Views.ScanPopup"
+        x:DataType="vm:ScanPopupViewModel"
+        Width="420" SizeToContent="Height" CanResize="False"
+        SystemDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        Title="Tobacco Assistant — скан">
+  <Border Classes="card" Margin="10" Padding="14" BoxShadow="0 14 36 0 #66000000" Cursor="Hand" PointerPressed="OnClick"
+          BorderBrush="{DynamicResource BorderStrong}">
+    <StackPanel Spacing="10">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Path Classes="icon" Data="{StaticResource IconBarcode}" Width="16" Height="16" Stroke="{DynamicResource Accent}" />
+        <TextBlock Grid.Column="1" Margin="8,0" Classes="caption muted" VerticalAlignment="Center">
+          <Run Text="Пробит штрихкод " /><Run Text="{Binding Code}" FontWeight="SemiBold" />
+        </TextBlock>
+        <Button Grid.Column="2" Classes="icon ghost" Width="24" Height="24" Click="OnClose" ToolTip.Tip="Закрыть">
+          <Path Classes="icon" Width="12" Height="12" Data="{StaticResource IconX}" />
+        </Button>
+      </Grid>
+
+      <!-- товар найден -->
+      <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding Found}">
+        <c:ProductImage Width="76" Height="76" CornerRadius="10" Source="{Binding Item.Thumb}" HasImage="{Binding Item.HasImage}"
+                        Monogram="{Binding Item.Monogram}" MonogramSize="24" ImagePadding="4" />
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Item.Name}" FontWeight="SemiBold" FontSize="14.5" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Border Classes="badge" Classes.green="{Binding Item.InStock}" Classes.red="{Binding !Item.InStock}"><TextBlock Text="{Binding Item.StockText}" /></Border>
+            <Border Classes="badge" IsVisible="{Binding Item.HasPrice}"><TextBlock Text="{Binding Item.RetailPrice}" /></Border>
+          </StackPanel>
+          <TextBlock Classes="caption muted" Text="{Binding Item.ShortSpecs}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Grid>
+      <StackPanel Spacing="4" IsVisible="{Binding HasRelated}">
+        <TextBlock Classes="overline" Text="{Binding RelatedTitle}" />
+        <ItemsControl ItemsSource="{Binding Related}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:ProductItem">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                <TextBlock Classes="caption" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="caption" Margin="8,0,0,0" Text="{Binding StockShort}"
+                           Foreground="{DynamicResource Text2}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- не найден -->
+      <StackPanel Spacing="4" IsVisible="{Binding !Found}">
+        <TextBlock Text="Этот штрихкод ещё не привязан к товару" FontWeight="SemiBold" />
+        <TextBlock Classes="caption muted" TextWrapping="Wrap" Text="Нажмите на окошко — откроется справочник, выберите товар и нажмите «Привязать». Это делается один раз." />
+      </StackPanel>
+
+      <TextBlock Classes="caption subtle" Text="Нажмите, чтобы открыть в справочнике" />
+    </StackPanel>
+  </Border>
+</Window>

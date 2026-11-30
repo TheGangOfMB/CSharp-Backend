@@ -11,6 +11,9 @@ public sealed class AppSettings
     public bool SidebarCollapsed { get; set; }
     public bool AutoBackup { get; set; } = true;
     public bool ShowPurchasePrice { get; set; } = true;
+    /// <summary>Слушать сканер, даже когда активна другая программа (касса).</summary>
+    public bool GlobalScanner { get; set; } = true;
+    public int ScanPopupSeconds { get; set; } = 10;
     public double WindowWidth { get; set; } = 1360;
     public double WindowHeight { get; set; } = 860;
     public int? WindowX { get; set; }

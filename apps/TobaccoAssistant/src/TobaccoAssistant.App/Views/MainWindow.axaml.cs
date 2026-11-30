@@ -69,6 +69,8 @@ public partial class MainWindow : Window
                     && (_scanLast - _scanFirst).TotalMilliseconds / Math.Max(1, code.Length - 1) <= ScanMaxAvgMs;
         _scanBuffer.Clear();
         if (!fast || DataContext is not MainViewModel vm) return;
+        // при включённом фоновом чтении код уже обработан хуком — здесь только убираем «напечатанное»
+        bool hookHandles = GlobalHookActive;
 
         var focused = FocusManager?.GetFocusedElement();
         // в поле «Штрихкоды» редактора скан просто вписывается
@@ -77,7 +79,19 @@ public partial class MainWindow : Window
         if (focused is TextBox tb && tb.Text is { } t && t.EndsWith(code, StringComparison.Ordinal))
             tb.Text = t[..^code.Length];
         e.Handled = true;
-        vm.HandleScan(code);
+        if (!hookHandles) vm.HandleScan(code);
+    }
+
+    /// <summary>Включено ли фоновое чтение сканера (тогда скан обрабатывает хук).</summary>
+    public bool GlobalHookActive { get; set; }
+
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Show();
+        Activate();
+        Topmost = true;   // надёжно поднимает окно поверх кассы
+        Topmost = false;
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)

@@ -44,6 +44,7 @@ public partial class App : Application
             var window = new MainWindow { DataContext = vm };
             desktop.MainWindow = window;
             desktop.ShutdownRequested += (_, _) => window.SaveWindowState();
+            StartScanner(app, vm, window, desktop);
 
             // ежедневная резервная копия — в фоне, не задерживая запуск
             if (app.Settings.Current.AutoBackup)
@@ -54,5 +55,44 @@ public partial class App : Application
                 });
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private GlobalScanHook? _hook;
+    private ScanPopup? _popup;
+
+    /// <summary>Фоновое чтение сканера: касса получает код как обычно, справочник показывает товар поверх.</summary>
+    private void StartScanner(AppServices app, MainViewModel vm, MainWindow window, IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        vm.ActivateRequested += window.BringToFront;
+        vm.BackgroundScan += pvm =>
+        {
+            _popup ??= new ScanPopup();
+            _popup.ShowFor(pvm, app.Settings.Current.ScanPopupSeconds);
+        };
+        if (!OperatingSystem.IsWindows() || !app.Settings.Current.GlobalScanner) return;
+        _hook = new GlobalScanHook(code => Dispatcher.UIThread.Post(() =>
+        {
+            try { vm.OnGlobalScan(code, window.IsActive); }
+            catch (Exception ex) { Log.Error("Ошибка обработки скана", ex); }
+        }));
+        window.GlobalHookActive = _hook.Start();
+        desktop.Exit += (_, _) => _hook?.Dispose();
+    }
+
+    /// <summary>Включение/выключение из настроек без перезапуска.</summary>
+    public void SetGlobalScanner(bool on)
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow w } || w.DataContext is not MainViewModel vm) return;
+        if (on && _hook is null && OperatingSystem.IsWindows())
+        {
+            _hook = new GlobalScanHook(code => Dispatcher.UIThread.Post(() => vm.OnGlobalScan(code, w.IsActive)));
+            w.GlobalHookActive = _hook.Start();
+        }
+        else if (!on && _hook != null)
+        {
+            _hook.Dispose();
+            _hook = null;
+            w.GlobalHookActive = false;
+        }
     }
 }

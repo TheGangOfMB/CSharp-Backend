@@ -153,6 +153,33 @@ public sealed partial class MainViewModel : ViewModelBase
 
     [ObservableProperty] private string _lastScan = "";
 
+    /// <summary>Скан пришёл, пока активна другая программа: показать окошко поверх неё.</summary>
+    public event Action<ScanPopupViewModel>? BackgroundScan;
+    /// <summary>Просьба вывести окно справочника на передний план.</summary>
+    public event Action? ActivateRequested;
+
+    /// <summary>Скан из фонового хука. activeWindow — активно ли окно справочника.</summary>
+    public void OnGlobalScan(string rawCode, bool activeWindow)
+    {
+        if (activeWindow) { HandleScan(rawCode); return; }
+        var code = Core.Barcode.Normalize(rawCode);
+        if (code.Length == 0) return;
+        LastScan = code;
+        var idx = _app.Catalog.Index;
+        var p = idx.FindByBarcode(code);
+        ProductItem? item = p is null ? null : MakeItem(p);
+        var related = p is null ? [] : idx.GetCompatible(p).Take(4).Select(x => MakeItem(x.Product)).ToList();
+        var title = p is null ? "" : p.IsDevice ? "ПОДХОДЯТ РАСХОДНИКИ" : "ПОДХОДИТ К УСТРОЙСТВАМ";
+        BackgroundScan?.Invoke(new ScanPopupViewModel(this, code, item, related, title));
+    }
+
+    /// <summary>Клик по окошку скана: открыть справочник на этом товаре (или на привязке кода).</summary>
+    public void OpenFromScan(string code)
+    {
+        ActivateRequested?.Invoke();
+        HandleScan(code);
+    }
+
     /// <summary>Сканер штрихкодов прислал код: открываем товар или предлагаем привязать код.</summary>
     public void HandleScan(string rawCode)
     {
