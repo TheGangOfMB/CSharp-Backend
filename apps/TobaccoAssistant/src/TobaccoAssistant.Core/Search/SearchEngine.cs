@@ -73,6 +73,7 @@ public sealed class SearchEngine
         AddText(p.Brand, false, 0.9);
         AddText(p.Platform, false, 0.9);
         AddText(p.Aliases.Replace(';', ' '), false, 0.85);
+        AddText(p.Category.ToRussianPlural(), false, 0.6);
         // синонимы брендов/линеек, встречающихся в названии, — для поиска русскими словами
         foreach (var t in e.Tokens.ToList())
             if (SearchVocabulary.Synonyms.TryGetValue(t.Raw, out var syns))

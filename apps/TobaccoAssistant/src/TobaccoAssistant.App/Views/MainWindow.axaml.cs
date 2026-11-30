@@ -106,6 +106,17 @@ public partial class MainWindow : Window
         Sidebar.Classes.Set("collapsed", collapsed);
     }
 
+    private void OnViewerClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm) vm.IsViewerOpen = false;
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && DataContext is MainViewModel { IsViewerOpen: true } vm) { vm.IsViewerOpen = false; e.Handled = true; return; }
+        base.OnKeyDown(e);
+    }
+
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;

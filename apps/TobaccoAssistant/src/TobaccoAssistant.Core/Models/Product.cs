@@ -21,6 +21,13 @@ public sealed class Product
     /// <summary>Штрихкоды (EAN/UPC), по одному на строку. Один товар может иметь несколько (упаковка, цвет).</summary>
     public string Barcodes { get; set; } = "";
 
+    /// <summary>Где лежит: зона магазина («Шкаф 3», «Витрина-прилавок»).</summary>
+    public string Zone { get; set; } = "";
+    /// <summary>Где лежит: место в зоне («4-я полка сверху»).</summary>
+    public string Shelf { get; set; } = "";
+    /// <summary>Фото полки/шкафа (файл в папке images).</summary>
+    public string ShelfPhoto { get; set; } = "";
+
     /// <summary>Сопротивление расходника, Ом.</summary>
     public double? ResistanceOhm { get; set; }
     /// <summary>Допустимое сопротивление устройства: минимум, Ом.</summary>
@@ -78,6 +85,9 @@ public sealed class Product
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public bool IsDevice => Category == ProductCategory.Device;
+    public bool IsVape => Category.IsVape();
+    public bool HasLocation => Zone.Length > 0 || Shelf.Length > 0;
+    public string LocationText => Zone.Length > 0 && Shelf.Length > 0 ? $"{Zone} · {Shelf}" : Zone + Shelf;
     public bool IsConsumable => Category.IsConsumable();
 
     public IEnumerable<string> SourceList =>

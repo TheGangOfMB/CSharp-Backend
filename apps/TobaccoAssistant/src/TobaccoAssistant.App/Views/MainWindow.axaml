@@ -21,6 +21,7 @@
     <DataTemplate DataType="vm:ManageViewModel"><v:ManageView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
     <DataTemplate DataType="vm:BarcodeAssignViewModel"><v:BarcodeAssignView /></DataTemplate>
+    <DataTemplate DataType="vm:StoreMapViewModel"><v:StoreMapView /></DataTemplate>
   </Window.DataTemplates>
 
   <Window.KeyBindings>
@@ -131,14 +132,12 @@
                     <ListBox.ItemTemplate>
                       <DataTemplate DataType="vm:ProductItem">
                         <Grid ColumnDefinitions="Auto,*,Auto">
-                          <c:ProductImage Width="44" Height="44" CornerRadius="9" Source="{Binding Thumb}" HasImage="{Binding HasImage}"
+                          <c:ProductImage Width="44" Height="44" CornerRadius="9" Source="{Binding CardImage}" HasImage="{Binding CardHasImage}"
                                           Monogram="{Binding Monogram}" MonogramSize="18" ImagePadding="3" />
                           <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
                             <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}"
                                                   HighlightBrush="{DynamicResource Accent}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="caption muted" TextTrimming="CharacterEllipsis">
-                              <Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding Resistance}" /><Run Text=" · " /><Run Text="{Binding CompatibleText}" />
-                            </TextBlock>
+                            <TextBlock Classes="caption muted" TextTrimming="CharacterEllipsis" Text="{Binding SuggestLine}" />
                           </StackPanel>
                           <Border Grid.Column="2" Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}" VerticalAlignment="Center">
                             <TextBlock Text="{Binding StockShort}" />
@@ -190,6 +189,22 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+
+    <!-- ============ Просмотр фото полки ============ -->
+    <Panel IsVisible="{Binding IsViewerOpen}" Background="#E6000000" PointerPressed="OnViewerClick">
+      <Grid RowDefinitions="Auto,*" Margin="40,30">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon" Data="{StaticResource IconMapPin}" Stroke="#FFFFFF" Width="20" Height="20" />
+            <TextBlock Text="{Binding ViewerCaption}" Foreground="#FFFFFF" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="icon" Command="{Binding CloseViewerCommand}" ToolTip.Tip="Закрыть (Esc)" Background="#33FFFFFF" BorderThickness="0">
+            <Path Classes="icon" Data="{StaticResource IconX}" Stroke="#FFFFFF" />
+          </Button>
+        </Grid>
+        <Image Grid.Row="1" Source="{Binding ViewerImage}" Stretch="Uniform" />
+      </Grid>
+    </Panel>
 
     <!-- ============ Диалог подтверждения ============ -->
     <Panel IsVisible="{Binding IsDialogOpen}" Background="{DynamicResource Overlay}">

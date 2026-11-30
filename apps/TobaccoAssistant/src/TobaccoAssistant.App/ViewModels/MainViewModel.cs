@@ -36,6 +36,8 @@ public sealed partial class MainViewModel : ViewModelBase
         new("devices", "POD-системы", "IconDevice"),
         new("cartridges", "Картриджи", "IconCartridge"),
         new("coils", "Испарители", "IconCoil"),
+        new("shop", "Табак и одноразки", "IconBox"),
+        new("map", "Где лежит", "IconMapPin"),
         new("compat", "Проверка совместимости", "IconLink"),
         new("brands", "Бренды", "IconTag"),
         new("favorites", "Избранное", "IconStar"),
@@ -106,6 +108,8 @@ public sealed partial class MainViewModel : ViewModelBase
             "cartridges" => new CatalogViewModel(this, CatalogMode.Cartridges),
             "coils" => new CatalogViewModel(this, CatalogMode.Coils),
             "favorites" => new CatalogViewModel(this, CatalogMode.Favorites),
+            "shop" => new CatalogViewModel(this, CatalogMode.Shop),
+            "map" => new StoreMapViewModel(this),
             "compat" => new CompatibilityViewModel(this),
             "brands" => new BrandsViewModel(this),
             "manage" => new ManageViewModel(this),
@@ -152,6 +156,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [RelayCommand] private void OpenCompatItem(CompatItem? item) { if (item != null) OpenProduct(item.Item.Id); }
 
     [ObservableProperty] private string _lastScan = "";
+    [ObservableProperty] private string _lastScanLocation = "";
 
     /// <summary>Скан пришёл, пока активна другая программа: показать окошко поверх неё.</summary>
     public event Action<ScanPopupViewModel>? BackgroundScan;
@@ -162,7 +167,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void OnGlobalScan(string rawCode, bool activeWindow)
     {
         if (activeWindow) { HandleScan(rawCode); return; }
-        var code = Core.Barcode.Normalize(rawCode);
+        var code = Core.Barcode.FromScan(rawCode);
         if (code.Length == 0) return;
         LastScan = code;
         var idx = _app.Catalog.Index;
@@ -171,6 +176,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var related = p is null ? [] : idx.GetCompatible(p).Take(4).Select(x => MakeItem(x.Product)).ToList();
         var title = p is null ? "" : p.IsDevice ? "ПОДХОДЯТ РАСХОДНИКИ" : "ПОДХОДИТ К УСТРОЙСТВАМ";
         BackgroundScan?.Invoke(new ScanPopupViewModel(this, code, item, related, title));
+        LastScanLocation = p?.LocationText ?? "";
     }
 
     /// <summary>Клик по окошку скана: открыть справочник на этом товаре (или на привязке кода).</summary>
@@ -183,7 +189,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Сканер штрихкодов прислал код: открываем товар или предлагаем привязать код.</summary>
     public void HandleScan(string rawCode)
     {
-        var code = Core.Barcode.Normalize(rawCode);
+        var code = Core.Barcode.FromScan(rawCode);
         if (code.Length == 0) return;
         LastScan = code;
         IsSuggestOpen = false;
@@ -193,7 +199,7 @@ public sealed partial class MainViewModel : ViewModelBase
             SearchText = "";
             IsSuggestOpen = false;
             OpenProduct(p.Id);
-            Toast($"Штрихкод {code}: {p.Name} — {(p.InStock ? (p.Quantity > 0 ? $"в наличии, {p.Quantity} шт." : "в наличии") : "нет в наличии")}");
+            Toast($"Штрихкод {code}: {p.Name} — {(p.InStock ? (p.Quantity > 0 ? $"в наличии, {p.Quantity} шт." : "в наличии") : "нет в наличии")}" + (p.HasLocation ? $". Где: {p.LocationText}" : ""));
         }
         else
         {
@@ -239,7 +245,7 @@ public sealed partial class MainViewModel : ViewModelBase
             hits.Insert(0, new Core.Search.SearchHit { Product = byCode, Score = 1000 });
         }
         foreach (var h in hits.Take(8))
-            Suggestions.Add(new ProductItem(h.Product, idx.CountCompatible(h.Product), _app.Catalog.ImagePath(h.Product), h.Highlights));
+            Suggestions.Add(MakeItem(h.Product, h.Highlights));
         SuggestFooter = hits.Count == 0
             ? "Ничего не найдено. Проверьте написание или попробуйте часть названия"
             : $"Найдено: {hits.Count}. Enter — все результаты и совместимость";
@@ -361,5 +367,20 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     public ProductItem MakeItem(Product p, IReadOnlyList<Core.Search.HighlightSpan>? hl = null)
-        => new(p, _app.Catalog.Index.CountCompatible(p), _app.Catalog.ImagePath(p), hl);
+        => new(p, _app.Catalog.Index.CountCompatible(p), _app.Catalog.ImagePath(p), hl) { ShelfPhotoPath = _app.Catalog.ShelfPhotoPath(p) };
+
+    // ---------- просмотр фото (полки) на весь экран ----------
+    [ObservableProperty] private Avalonia.Media.Imaging.Bitmap? _viewerImage;
+    [ObservableProperty] private bool _isViewerOpen;
+    [ObservableProperty] private string _viewerCaption = "";
+
+    public void OpenPhoto(string? path, string caption)
+    {
+        if (path is null) return;
+        ViewerImage = Services.ImageCache.Get(path, 1600);
+        ViewerCaption = caption;
+        IsViewerOpen = ViewerImage != null;
+    }
+
+    [RelayCommand] private void CloseViewer() => IsViewerOpen = false;
 }

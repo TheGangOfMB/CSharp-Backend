@@ -81,13 +81,57 @@ public class CompatibilityTests(SeedFixture f) : IClassFixture<SeedFixture>
     [Fact]
     public void Seed_data_is_sourced_and_dated()
     {
-        Assert.Equal(14, f.Index.Brands.Count);
-        foreach (var p in f.Index.Products)
+        Assert.Equal(14, f.Index.Products.Where(p => p.IsVape).Select(p => p.Brand).Distinct().Count());
+        foreach (var p in f.Index.Products.Where(p => p.IsVape))
         {
             Assert.False(string.IsNullOrWhiteSpace(p.SourceUrls), p.Id);
             Assert.All(p.SourceList, u => Assert.StartsWith("http", u));
             Assert.Equal("2026-11-30", p.VerifiedOn);
         }
         foreach (var l in f.Index.Links) Assert.StartsWith("http", l.SourceUrl);
+    }
+}
+
+public class StoreLocationTests(SeedFixture f) : IClassFixture<SeedFixture>
+{
+    [Theory]
+    [InlineData("marlboro", "Шкаф 3")]
+    [InlineData("мальборо", "Шкаф 3")]
+    [InlineData("dunhill", "Шкаф 1")]
+    [InlineData("лаки страйк", "Шкаф 1")]
+    [InlineData("кент стики", "Шкаф 1 — левая секция (стики)")]
+    [InlineData("нео", "Шкаф 1 — левая секция (стики)")]
+    [InlineData("эссе", "Шкаф 2")]
+    [InlineData("чапман", "Шкаф 2")]
+    [InlineData("парламент", "Шкаф 3")]
+    [InlineData("хитс", "Шкаф 3")]
+    [InlineData("вака 38000", "Стеллаж 6 (Waka, Escobar, Elf Bar)")]
+    [InlineData("плонк 600", "Стеллаж 5 (Plonq, HQD, Pafos)")]
+    [InlineData("злая монашка", "Стеллаж 4 (POD-системы, жидкости)")]
+    [InlineData("капитан блэк", "Витрина-прилавок")]
+    public void Brand_search_returns_location(string q, string zone)
+    {
+        var top = f.Index.Search.Search(q, 5).First().Product;
+        Assert.Equal(zone, top.Zone);
+        Assert.False(string.IsNullOrEmpty(top.ShelfPhoto));
+        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "Seed", "images", top.ShelfPhoto)), top.ShelfPhoto);
+    }
+
+    [Fact]
+    public void Shelf_items_are_in_stock_with_prices()
+    {
+        var x = f.Index.Get("vaporesso-xros-6")!;
+        Assert.True(x.InStock); Assert.Equal(2890m, x.RetailPrice); Assert.Equal("Стеллаж 4 (POD-системы, жидкости)", x.Zone);
+        Assert.Equal(3, f.Index.Get("smoant-k-4-coil")!.PackQty);
+        Assert.True(f.Index.Get("geekvape-aegis-hero-5")!.InStock);
+        Assert.Contains(f.Index.GetCompatible(f.Index.Get("geekvape-aegis-hero-5")!), c => c.Product.Id == "geekvape-b-coil-02-boost");
+    }
+
+    [Fact]
+    public void Category_word_finds_shop_items()
+    {
+        var res = f.Index.Search.Search("одноразки", 200);
+        Assert.True(res.Count > 20);
+        Assert.All(res, h => Assert.Equal(TobaccoAssistant.Core.Models.ProductCategory.Disposable, h.Product.Category));
     }
 }

@@ -15,7 +15,7 @@ L = []   # связи совместимости
 def prod(id, name, brand, cat, platform, *, aliases="", r=None, rmin=None, rmax=None, rtext="",
          pmin=None, pmax=None, ml=None, mltext="", mah=None, fill="", coil="", pack=None,
          summary="", features=(), limits="", img="", img_src="", sources=(), kind="official"):
-    P.append(dict(id=id, name=name, brand=brand, category=cat, platform=platform, aliases=aliases,
+    P.append(dict(id=id, name=name, brand=brand, category=cat, platform=platform, aliases=aliases, barcodes="", zone="", shelf="", shelfPhoto="",
         resistanceOhm=r, resistanceMinOhm=rmin, resistanceMaxOhm=rmax, resistanceText=rtext,
         powerMinW=pmin, powerMaxW=pmax, capacityMl=ml, capacityText=mltext, batteryMah=mah,
         fillType=fill, coilType=coil, packQty=pack, summary=summary, features="\n".join(features),
@@ -650,6 +650,211 @@ for (r, style) in [(0.5, "Mesh, RDL"), (1.0, "Mesh, MTL")]:
          limits="Данные продавцов (официальный сайт недоступен).", img="", sources=RS, kind="retailer")
     link("rincoe-jellybox-nano-3", pid, note="Входит в комплект Jellybox Nano III (данные продавцов: «compatible with Jellybox Nano Coil»).", src=RS[0])
 
+
+# =====================================================================================
+# НОВЫЕ POD-ПОЗИЦИИ С ПОЛОК МАГАЗИНА
+# =====================================================================================
+prod("brusko-minican-2", "BRUSKO Minican 2", "Brusko", D, "Minican", aliases=MA + "; бруско миникан 2; minican2",
+     pmax=12, mah=400, ml=3,
+     summary="Простой Minican: до 12 Вт, 400 мА·ч, картридж 1,0 Ом 3 мл в комплекте.",
+     features=["Аккумулятор 400 мА·ч, зарядка Type-C", "Мощность до 12 Вт", "Сетчатый испаритель", "Совместим с картриджами всего семейства Minican (по заявлению BRUSKO)"],
+     limits="Мощности до 12 Вт мало для картриджей 0,4 и 0,6 Ом — для них берите Minican Lite / 5 / 6.",
+     img="brusko-minican-2.webp", img_src="https://en.brusko.ru (официальное фото)", sources=[BR + "minican2"])
+for r in (0.4, 0.6, 0.8, 1.0, 1.2):
+    pid = f"aspire-minican-cartridge-{str(r).replace('.', '')}"
+    if r in (0.4, 0.6):
+        link("brusko-minican-2", pid, level="Limited", note=f"Посадка подходит (семейство Minican), но устройство выдаёт максимум 12 Вт — для {str(r).replace('.', ',')} Ом этого мало: слабый пар и вкус.", src=BR + "minican2")
+    else:
+        link("brusko-minican-2", pid, note="BRUSKO: картриджи «compatible with devices of the whole MINICAN family»; в комплекте — картридж 1,0 Ом.", src=BR + "minican2")
+
+prod("geekvape-aegis-hero-5", "Geekvape Aegis Hero 5", "Geekvape", D, "Geekvape B", aliases=GA + "; аегис херо 5; hero 5; херо",
+     pmax=50, mah=2000, ml=6.5,
+     summary="Aegis Hero 5: 50 Вт, 2000 мА·ч, картридж 6,5 мл, испарители B Series (Boost Version).",
+     features=["Аккумулятор 2000 мА·ч (на 40% больше, чем у H45)", "Мощность до 50 Вт (у H45 — 45 Вт)", "Новый картридж HERO 6,5 мл", "Испарители B Coil (Boost Version): ресурс 40 мл вместо 20 мл"],
+     img="geekvape-aegis-hero-5.webp", img_src="https://www.geekvape.com (официальное фото)", sources=[GV + "aegis-hero-5/"])
+for p in P:
+    if p["id"] == "geekvape-h45":
+        p["powerMaxW"] = 45
+        p["features"] += "\nМощность до 45 Вт (по данным страницы Aegis Hero 5)"
+        p["limitations"] = ""
+        p["sourceUrls"] += "\n" + GV + "aegis-hero-5/"
+
+# обычные (не Boost) B-испарители в старой упаковке — стоят на витрине
+prod("geekvape-b-coil-06", "Geekvape B0.6 Coil", "Geekvape", K, "Geekvape B", aliases=GA + "; б0.6; b0.6; испаритель гиквейп 0.6",
+     r=0.6, pmin=15, pmax=25, pack=5, coil="Сетчатый (Mesh)",
+     summary="Испаритель Geekvape B Series 0,6 Ом (обычная версия, не Boost), 15–25 Вт.",
+     features=["Обычная версия B Coil (оранжевая упаковка без «Boost Version»)", "Подходит к устройствам на испарителях B Series"],
+     img="geekvape-b-coil.webp", img_src="https://www.geekvape.com (официальное фото)", sources=[GB])
+prod("geekvape-b-coil-04", "Geekvape B0.4 Coil", "Geekvape", K, "Geekvape B", aliases=GA + "; б0.4; b0.4; испаритель гиквейп 0.4",
+     r=0.4, pack=5,
+     summary="Испаритель Geekvape B Series 0,4 Ом (обычная версия, не Boost).",
+     features=["Обычная версия B Coil (оранжевая упаковка без «Boost Version»)", "Подходит к устройствам на испарителях B Series"],
+     limits="Рекомендуемую мощность для обычной (не Boost) версии 0,4 Ом смотрите на упаковке; на текущем сайте Geekvape указана только Boost-версия (25–35 Вт).",
+     img="geekvape-b-coil.webp", img_src="https://www.geekvape.com (официальное фото)", sources=[GB])
+for d in B_DEV + ["geekvape-aegis-hero-5"]:
+    for c in ("geekvape-b-coil-06", "geekvape-b-coil-04"):
+        link(d, c, note="Испаритель B Series — та же посадка.", src=GB)
+for p in [x for x in P if x["id"].startswith("geekvape-b-coil")]:
+    if p["id"] in ("geekvape-b-coil-06", "geekvape-b-coil-04"): continue
+    r = p["resistanceOhm"]
+    note = "Geekvape: Hero 5 комплектуется B Coil (Boost Version)." if "boost" in p["id"] else "Испаритель B Series — та же посадка."
+    link("geekvape-aegis-hero-5", p["id"], note=note, src=GV + "aegis-hero-5/")
+
+# =====================================================================================
+# АССОРТИМЕНТ МАГАЗИНА: ГДЕ ЛЕЖИТ (по фото витрин, 2026-11-30)
+# Нумерация сигаретных шкафов 1–3 — слева направо (по общему фото).
+# =====================================================================================
+SHOP_NOTE = "Место и цена — по фото витрины магазина"
+def shop(id, name, brand, cat, zone, shelf, photo, price=None, aliases="", summary="", features=()):
+    P.append(dict(id=id, name=name, brand=brand, category=cat, platform="", aliases=aliases, barcodes="",
+        zone=zone, shelf=shelf, shelfPhoto=photo + ".jpg",
+        resistanceOhm=None, resistanceMinOhm=None, resistanceMaxOhm=None, resistanceText="",
+        powerMinW=None, powerMaxW=None, capacityMl=None, capacityText="", batteryMah=None,
+        fillType="", coilType="", packQty=None, summary=summary, features="\n".join(features),
+        limitations="", notes="", imageFile="", imageSource="", sourceUrls="",
+        verifiedOn=VERIFIED, sourceKind="shop", inStock=True, quantity=0, purchasePrice=None,
+        retailPrice=price, isFavorite=False, createdAt=VERIFIED + "T00:00:00Z", updatedAt=VERIFIED + "T00:00:00Z"))
+
+def place(pid, zone, shelf, photo, price=None, pack=None):
+    for p in P:
+        if p["id"] == pid:
+            p["zone"], p["shelf"], p["shelfPhoto"] = zone, shelf, photo + ".jpg"
+            p["inStock"] = True
+            if price is not None: p["retailPrice"] = price
+            if pack is not None: p["packQty"] = pack
+            return
+    raise KeyError(pid)
+
+CIG, STK, DSP, LIQ, PCH, HKH, CGL, OTH = "Cigarettes", "HeatSticks", "Disposable", "Liquid", "Pouches", "Hookah", "Cigarillos", "Other"
+C1, C2, C3 = "Шкаф 1", "Шкаф 2", "Шкаф 3"
+C1L = "Шкаф 1 — левая секция (стики)"
+VIT = "Витрина-прилавок"
+GLS = "Стеклянный шкаф (жвачка, папиросы)"
+DIS = "Шкаф с одноразками (стеклянные дверцы)"
+S4, S5, S6, S7 = "Стеллаж 4 (POD-системы, жидкости)", "Стеллаж 5 (Plonq, HQD, Pafos)", "Стеллаж 6 (Waka, Escobar, Elf Bar)", "Стеллаж 7 (Ignite, Waka, Elf Bar)"
+def sh(n, extra=""): return f"{n}-я полка сверху" + (f" ({extra})" if extra else "")
+
+# --- Шкаф 1 ---
+shop("shop-kent", "Kent (сигареты)", "Kent", CIG, C1, sh(1) + " и " + sh(2) + "; Kent Switch / White — нижний ящик", "shelf-cab1-top", aliases="кент; kent; кэнт; арома миксолоджи")
+shop("shop-dunhill", "Dunhill (сигареты)", "Dunhill", CIG, C1, sh(3, "«Лучшая цена на полке»"), "shelf-cab1-top", aliases="данхилл; данхил; dunhill")
+shop("shop-lucky-strike", "Lucky Strike (сигареты)", "Lucky Strike", CIG, C1, sh(4), "shelf-cab1-top", aliases="лаки страйк; лаки; lucky; арома", summary="Арома — от 185 ₽ (по ценнику на полке)")
+shop("shop-rothmans", "Rothmans (сигареты)", "Rothmans", CIG, C1, sh(5) + " и " + sh(6), "shelf-cab1-bottom", aliases="ротманс; ротмантс; rothmans; деми; роялс", summary="От 180 ₽ (по ценнику на полке)")
+shop("shop-vogue", "Vogue (сигареты)", "Vogue", CIG, C1, sh(7), "shelf-cab1-bottom", aliases="вог; вогue; vogue; моментс; la cigarette", summary="От 190 ₽ (по ценнику на полке)")
+shop("shop-yava", "Ява (сигареты)", "Ява", CIG, C1, sh(8, "нижняя подсвеченная"), "shelf-cab1-bottom", aliases="ява; yava; золотая; белое золото")
+shop("shop-camel", "Camel (сигареты)", "Camel", CIG, C1, "нижний ящик под шкафом", "shelf-cab1-drawer", aliases="кэмел; кемел; camel; кэмэл; компакт")
+shop("shop-chesterfield", "Chesterfield (сигареты)", "Chesterfield", CIG, C1, "нижний ящик, 2-й ряд", "shelf-cab1-drawer", aliases="честерфилд; честер; chesterfield")
+shop("shop-neo", "neo — стики для glo", "neo", STK, C1L, "1–5-я полки; neo Creamy / Bright Tobacco — нижний ящик", "shelf-cab1-sticks", aliases="нео; neo; стики; гло; glo", summary="От 210 ₽ (по ценнику на полке)")
+shop("shop-neo-asia", "neo Asia Mix (Tokyo Pop, Seoul Beat, Bangkok Rave)", "neo", STK, C1L, sh(5), "shelf-cab1-sticks", aliases="нео азия микс; neo asia; стики", summary="От 230 ₽ (по ценнику на полке)")
+shop("shop-neo-mix", "neo Mix Collection", "neo", STK, C1L, "нижняя часть секции", "shelf-cab1-sticks-lower", aliases="нео микс коллекшн; neo mix; стики", summary="От 230 ₽ (по ценнику на полке)")
+shop("shop-kent-sticks", "Kent Sticks для glo", "Kent", STK, C1L, "6-я полка и самая нижняя («Стики для glo»)", "shelf-cab1-sticks-lower", aliases="кент стики; kent sticks; стики гло", summary="От 210 ₽ (по ценнику на полке)")
+# --- Шкаф 2 ---
+shop("shop-esse", "ESSE (сигареты)", "ESSE", CIG, C2, sh(1, "Арома коллекция") + ", " + sh(3, "Exchange, Sense") + ", " + sh(4), "shelf-cab2", aliases="эссе; есе; esse; эсе; exchange; sense; golden leaf")
+shop("shop-bohem", "Bohem (сигареты)", "Bohem", CIG, C2, sh(2, "Cavana") + " и " + sh(5, "Libre, Classy"), "shelf-cab2", aliases="бохем; богем; bohem; кавана; cavana; либре")
+shop("shop-simple", "Simple (сигареты)", "Simple", CIG, C2, sh(5, "справа"), "shelf-cab2", aliases="симпл; simple")
+shop("shop-chapman", "Chapman (сигареты)", "Chapman", CIG, C2, sh(6) + " и " + sh(7), "shelf-cab2", aliases="чапман; чепмен; chapman")
+shop("shop-davidoff", "Davidoff (сигареты)", "Davidoff", CIG, C2, sh(8, "под Chapman"), "shelf-cab2-lower", aliases="давидофф; давыдов; давидов; davidoff")
+shop("shop-jade", "Jadé (сигареты)", "Jadé", CIG, C2, sh(8), "shelf-cab2-lower", aliases="жаде; жадэ; jade")
+shop("shop-philip-morris", "Philip Morris (сигареты)", "Philip Morris", CIG, C2, sh(8), "shelf-cab2-lower", aliases="филип моррис; филип; pm; philip morris")
+shop("shop-captain-jack", "Captain Jack (сигареты)", "Captain Jack", CIG, C2, sh(8, "справа"), "shelf-cab2-lower", aliases="капитан джек; captain jack")
+shop("shop-blooming", "Blooming (сигареты)", "Blooming", CIG, C2, sh(9, "нижняя"), "shelf-cab2-lower", aliases="блуминг; blooming")
+shop("shop-garage", "Гараж (сигареты)", "Гараж", CIG, C2, sh(9, "нижняя"), "shelf-cab2-lower", aliases="гараж; garage")
+# --- Шкаф 3 ---
+shop("shop-milano", "Milano (сигареты)", "Milano", CIG, C3, sh(1) + ", " + sh(2) + ", " + sh(3, "Eject"), "shelf-cab3-top", aliases="милано; milano")
+shop("shop-cavallo", "Cavallo (сигареты)", "Cavallo", CIG, C3, sh(1, "справа"), "shelf-cab3-top", aliases="кавалло; кавало; cavallo")
+shop("shop-sobranie", "Sobranie (сигареты)", "Sobranie", CIG, C3, sh(3, "справа"), "shelf-cab3-top", aliases="собрание; sobranie")
+shop("shop-winston", "Winston (сигареты)", "Winston", CIG, C3, sh(4, "слева") + " и " + sh(5), "shelf-cab3-top", aliases="винстон; уинстон; winston; xstyle; xs")
+shop("shop-marlboro", "Marlboro (сигареты)", "Marlboro", CIG, C3, sh(4, "справа"), "shelf-cab3-top", aliases="мальборо; марлборо; marlboro")
+shop("shop-heets", "HEETS (стики)", "HEETS", STK, C3, sh(6) + " и " + sh(7, "слева"), "shelf-cab3-lower", aliases="хитс; хиитс; heets; стики; айкос")
+shop("shop-fiit", "Fiit (стики)", "Fiit", STK, C3, sh(7, "справа"), "shelf-cab3-lower", aliases="фиит; фит; fiit; стики")
+shop("shop-lm", "L&M (сигареты)", "L&M", CIG, C3, sh(8, "слева"), "shelf-cab3-lower", aliases="лм; эл энд эм; элэм; l&m; lm")
+shop("shop-ld", "LD (сигареты)", "LD", CIG, C3, sh(8, "справа"), "shelf-cab3-lower", aliases="лд; элди; ld")
+shop("shop-richmond", "Richmond (сигареты)", "Richmond", CIG, C3, sh(9, "слева"), "shelf-cab3-lower", aliases="ричмонд; richmond")
+shop("shop-parliament", "Parliament (сигареты)", "Parliament", CIG, C3, sh(9, "справа"), "shelf-cab3-lower", aliases="парламент; parliament")
+# --- Витрина-прилавок и стеклянный шкаф ---
+shop("shop-captain-black", "Captain Black — сигариллы (Cherise, Double Apple, Dark, Dark Crema)", "Captain Black", CGL, VIT, "верхняя деревянная полка", "shelf-vitrina-top-cigarillos", aliases="капитан блэк; капитан блек; captain black; сигариллы")
+shop("shop-cigaronne", "Cigaronne (Menthol, Super Slims)", "Cigaronne", CGL, VIT, "верхняя деревянная полка", "shelf-vitrina-top-cigaronne", aliases="сигарон; сигаронне; cigaronne")
+shop("shop-bogatyri", "Богатыри — папиросы", "Богатыри", CIG, GLS, "полка под жвачкой Orbit", "shelf-glass-papirosy", price=450, aliases="богатыри; папиросы", summary="Цена 450 ₽ — по ценнику на одной из пачек")
+shop("shop-papirosy-putina", "Папиросы Путина", "Папиросы Путина", CIG, GLS, "справа, рядом с «Богатырями»", "shelf-glass-papirosy", aliases="папиросы путина; путина")
+# --- Шкаф с одноразками ---
+shop("shop-puffmi-dura-halo", "Puffmi Dura Halo 20K (набор и сменный под)", "Puffmi", DSP, DIS, sh(1), "shelf-disposables-puffmi", price=1450, aliases="пуфми; пафми; puffmi; дура хало", summary="Набор (KIT) — 1450 ₽, сменный под 20K — 690 ₽ (по ценникам)")
+shop("shop-puffmi-9000", "Puffmi 9000", "Puffmi", DSP, DIS, sh(2, "слева"), "shelf-disposables-puffmi", price=1290, aliases="пуфми 9000; puffmi 9000")
+shop("shop-puffmi-viva", "Puffmi Viva 17K", "Puffmi", DSP, DIS, sh(2, "по центру"), "shelf-disposables-puffmi", price=990, aliases="пуфми вива; puffmi viva")
+shop("shop-puffmi-lora", "Puffmi Lora", "Puffmi", DSP, DIS, sh(2, "справа"), "shelf-disposables-puffmi", price=1450, aliases="пуфми лора; puffmi lora")
+shop("shop-lost-mary-bm16000", "Lost Mary BM16000 / MO20000", "Lost Mary", DSP, DIS, sh(3), "shelf-disposables-puffmi", aliases="лост мэри; лост мери; lost mary; bm16000")
+shop("shop-lost-mary-puffball", "Lost Mary PuffBall", "Lost Mary", DSP, DIS, sh(4, "слева"), "shelf-disposables-lostmary-hqd", price=1390, aliases="лост мэри пафбол; puffball")
+shop("shop-lost-mary-xlink", "Lost Mary X-Link", "Lost Mary", DSP, DIS, sh(4, "по центру"), "shelf-disposables-lostmary-hqd", price=1290, aliases="лост мэри икс линк; x-link")
+shop("shop-lost-mary-xclassic", "Lost Mary X-Classic / X-Sweet Pod", "Lost Mary", DSP, DIS, sh(4, "справа"), "shelf-disposables-lostmary-hqd", aliases="лост мэри икс классик; x-classic; x-sweet")
+shop("shop-hqd-glaze", "HQD Glaze Plus 16000", "HQD", DSP, DIS, sh(5, "нижняя, слева"), "shelf-disposables-lostmary-hqd", price=1490, aliases="хкд; хкюди; hqd; глейз")
+shop("shop-ultima", "Ultima Pro 10000", "Ultima", DSP, DIS, sh(5, "нижняя, справа"), "shelf-disposables-lostmary-hqd", aliases="ультима; ultima")
+# --- Стеллаж 4 ---
+shop("shop-inflave-liquid", "Inflave — жидкость", "Inflave", LIQ, S4, sh(2, "слева"), "shelf-stand4-pod-liquids", price=650, aliases="инфлейв; инфлэйв; inflave; жижа")
+shop("shop-fumo-girls", "Fumo Girls — жидкость", "Fumo", LIQ, S4, sh(2, "по центру"), "shelf-stand4-pod-liquids", price=650, aliases="фумо; fumo; гёрлс")
+shop("shop-fumo-premium", "Fumo Premium / Aqua — жидкость", "Fumo", LIQ, S4, sh(2, "справа"), "shelf-stand4-pod-liquids", price=690, aliases="фумо премиум; фумо аква; fumo aqua")
+shop("shop-zlaya-monashka", "Злая Монашка — жидкость", "Злая Монашка", LIQ, S4, sh(3), "shelf-stand4-liquids", price=450, aliases="злая монашка; монашка")
+shop("shop-dobraya-monashka", "Добрая Монашка — жидкость", "Добрая Монашка", LIQ, S4, sh(4, "слева"), "shelf-stand4-liquids", price=450, aliases="добрая монашка; монашка")
+shop("shop-catswill", "Catswill — жидкость", "Catswill", LIQ, S4, sh(4), "shelf-stand4-liquids", price=450, aliases="кэтсвилл; катсвил; catswill")
+shop("shop-ice-fox", "Ice Fox Extra Hard — жидкость", "Ice Fox", LIQ, S4, sh(4, "справа"), "shelf-stand4-liquids", price=450, aliases="айс фокс; ice fox")
+shop("shop-ylaga", "Ylaga — жидкость", "Ylaga", LIQ, S4, sh(4, "крайняя справа"), "shelf-stand4-liquids", price=690, aliases="ялага; ylaga")
+shop("shop-zlaya-milfa", "Злая Милфа — жидкость", "Злая Милфа", LIQ, S4, sh(5, "слева"), "shelf-stand4-liquids-loop", price=390, aliases="злая милфа; милфа")
+shop("shop-monstervapor", "Monstervapor — жидкость", "Monstervapor", LIQ, S4, sh(5), "shelf-stand4-liquids-loop", aliases="монстервейпор; monstervapor")
+shop("shop-narcoz", "Narcoz — жидкость", "Narcoz", LIQ, S4, sh(5), "shelf-stand4-liquids-loop", price=370, aliases="наркоз; narcoz")
+shop("shop-skala", "Skala Cooler — жидкость", "Skala", LIQ, S4, sh(5, "по центру"), "shelf-stand4-liquids-loop", price=390, aliases="скала; skala")
+shop("shop-duall", "Duall Salt — жидкость", "Duall", LIQ, S4, sh(5, "справа"), "shelf-stand4-liquids-loop", price=340, aliases="дуал; дуалл; duall")
+shop("shop-loop", "Loop Energy — никотиновые паучи", "Loop", PCH, S4, "нижняя полка", "shelf-stand4-liquids-loop", price=399, aliases="луп; loop; снюс; паучи")
+# --- Стеллаж 5 ---
+shop("shop-hqd-cuvie", "HQD Cuvie Plus", "HQD", DSP, S5, sh(1, "слева и справа"), "shelf-stand5-hqd-pafos", price=1100, aliases="хкд кьюви; hqd cuvie; куви")
+shop("shop-glo-ultra", "glo Ultra — система нагревания", "glo", STK, S5, sh(1, "по центру"), "shelf-stand5-hqd-pafos", price=1990, aliases="гло ультра; glo ultra; нагреватель")
+shop("shop-pafos", "Pafos 20000", "Pafos", DSP, S5, sh(2), "shelf-stand5-hqd-pafos", price=1990, aliases="пафос; pafos")
+shop("shop-plonq-12000", "Plonq 12000 / 15000", "Plonq", DSP, S5, sh(3, "слева"), "shelf-stand5-plonq-roqy", price=2290, aliases="плонк; плонq; plonq")
+shop("shop-roqy-10000", "Roqy 10000", "Plonq", DSP, S5, sh(3, "по центру"), "shelf-stand5-plonq-roqy", price=990, aliases="роки; рокки; roqy")
+shop("shop-roqy-20000", "Roqy 20000", "Plonq", DSP, S5, sh(3, "справа"), "shelf-stand5-plonq-roqy", price=1490, aliases="роки 20000; roqy 20000")
+shop("shop-plonq-6000", "Plonq 6000", "Plonq", DSP, S5, sh(4, "слева"), "shelf-stand5-plonq-roqy", price=1750, aliases="плонк 6000; plonq 6000")
+shop("shop-plonq-8000", "Plonq 8000 / 10000", "Plonq", DSP, S5, sh(4, "по центру и справа"), "shelf-stand5-plonq-roqy", price=1990, aliases="плонк 8000; плонк 10000; plonq 8000")
+shop("shop-plonq-4000", "Plonq 4000", "Plonq", DSP, S5, sh(5, "слева"), "shelf-stand5-plonq-musthave", price=1490, aliases="плонк 4000; plonq 4000")
+shop("shop-plonq-1500", "Plonq 1500", "Plonq", DSP, S5, sh(5, "по центру"), "shelf-stand5-plonq-musthave", price=990, aliases="плонк 1500; plonq 1500")
+shop("shop-plonq-600", "Plonq 600", "Plonq", DSP, S5, sh(5, "справа"), "shelf-stand5-plonq-musthave", price=750, aliases="плонк 600; plonq 600")
+shop("shop-musthave", "Musthave — табак для кальяна", "Musthave", HKH, S5, "нижняя полка", "shelf-stand5-plonq-musthave", price=275, aliases="мастхэв; мастхев; musthave; кальян")
+# --- Стеллаж 6 ---
+shop("shop-waka-5000", "Waka 5000", "Waka", DSP, S6, sh(1, "слева"), "shelf-stand6-escobar-waka", price=1100, aliases="вака; waka")
+shop("shop-escobar", "Escobar 15000 / 20000", "Escobar", DSP, S6, sh(1, "по центру и справа"), "shelf-stand6-escobar-waka", price=1990, aliases="эскобар; escobar")
+shop("shop-waka-38000", "Waka 38000 Extra", "Waka", DSP, S6, sh(2), "shelf-stand6-escobar-waka", price=1990, aliases="вака 38000; waka 38000")
+shop("shop-waka-30000", "Waka 30000", "Waka", DSP, S6, sh(3, "слева и по центру"), "shelf-stand6-waka-elfbar", price=1900, aliases="вака 30000; waka 30000; юпитер")
+shop("shop-waka-25000", "Waka 25000 Creator", "Waka", DSP, S6, sh(3, "справа"), "shelf-stand6-waka-elfbar", aliases="вака 25000; waka creator")
+shop("shop-elfbar-gh33000", "Elf Bar GH33000 Pro", "Elf Bar", DSP, S6, sh(4, "слева"), "shelf-stand6-waka-elfbar", price=1490, aliases="эльф бар; элф бар; эльфбар; elfbar; elf bar")
+shop("shop-vozol-rave", "Vozol Rave 56000", "Vozol", DSP, S6, sh(4, "справа"), "shelf-stand6-waka-elfbar", price=1290, aliases="возол; vozol; рейв")
+shop("shop-elfbar-duke", "Elf Bar Duke", "Elf Bar", DSP, S6, sh(5, "слева"), "shelf-stand6-elfbar-brusko", price=1350, aliases="эльф бар дюк; elfbar duke")
+shop("shop-elfbar-lush-king", "Elf Bar Lush King Pro", "Elf Bar", DSP, S6, sh(5, "по центру"), "shelf-stand6-elfbar-brusko", price=1290, aliases="эльф бар лаш кинг; lush king")
+shop("shop-elfbar-gh23000", "Elf Bar GH23000", "Elf Bar", DSP, S6, sh(5, "справа") + "; ещё — Стеллаж 7, 5-я полка", "shelf-stand6-gh23000-blackburn", price=1470, aliases="эльф бар 23000; elfbar gh23000")
+shop("shop-brusko-hookah", "BRUSKO — бестабачная смесь для кальяна", "Brusko", HKH, S6, "нижняя полка", "shelf-stand6-elfbar-brusko", aliases="бруско смесь; brusko кальян; кальян")
+# --- Стеллаж 7 ---
+shop("shop-ignite", "Ignite V350 / V250", "Ignite", DSP, S7, sh(1), "shelf-stand6-ignite-waka", price=1690, aliases="игнайт; ignite", summary="V350 — 1690 ₽, V250 — 1790 ₽ (по ценникам)")
+shop("shop-waka-20000", "Waka 20000", "Waka", DSP, S7, sh(2), "shelf-stand6-ignite-waka", price=1690, aliases="вака 20000; waka 20000")
+shop("shop-waka-10000", "Waka 10000", "Waka", DSP, S7, sh(3), "shelf-stand6-waka10000-icking", price=1690, aliases="вака 10000; waka 10000")
+shop("shop-elfbar-ice-king", "Elf Bar Ice King", "Elf Bar", DSP, S7, sh(4, "слева"), "shelf-stand6-waka10000-icking", price=1290, aliases="эльф бар айс кинг; ice king")
+shop("shop-inflave-flex", "Inflave Flex 12000", "Inflave", DSP, S7, sh(4, "по центру"), "shelf-stand6-waka10000-icking", price=1190, aliases="инфлейв флекс; inflave flex")
+shop("shop-inflave-zero", "Inflave Zero 2200 (без никотина)", "Inflave", DSP, S7, sh(4, "справа"), "shelf-stand6-waka10000-icking", aliases="инфлейв зеро; inflave zero")
+shop("shop-blackburn", "Blackburn — табак для кальяна", "Blackburn", HKH, S7, "нижняя полка", "shelf-stand6-gh23000-blackburn", aliases="блэкберн; блекберн; blackburn; кальян")
+
+# --- POD-расходники и устройства, которые стоят на полках ---
+place("aspire-minican-cartridge-04", VIT, "под стеклом, слева (верхняя коробка)", "shelf-vitrina-left", 320)
+place("aspire-minican-cartridge-10", VIT, "под стеклом, слева", "shelf-vitrina-left", 320)
+place("smoant-k-4-coil", VIT, "под стеклом, слева (K-Coil)", "shelf-vitrina-left", 250, pack=3)
+place("smoant-k-1-coil", VIT, "под стеклом, слева", "shelf-vitrina-left", 220)
+place("geekvape-b-coil-06", VIT, "под стеклом, по центру", "shelf-vitrina-left")
+place("geekvape-b-coil-03-boost", VIT, "под стеклом, по центру", "shelf-vitrina-left")
+place("geekvape-b-coil-04", VIT, "под стеклом, по центру", "shelf-vitrina-middle", 275)
+place("geekvape-b-coil-02-boost", VIT, "под стеклом, по центру", "shelf-vitrina-middle")
+place("voopoo-vmate-cartridge-v4-04", VIT, "под стеклом, по центру (жёлтые коробки)", "shelf-vitrina-middle", 290, pack=3)
+place("voopoo-vmate-cartridge-v4-07", VIT, "под стеклом, по центру (жёлтые коробки)", "shelf-vitrina-middle", 290, pack=3)
+place("vaporesso-xros-corex3-04-3ml", VIT, "под стеклом, справа (зелёные коробки)", "shelf-vitrina-right")
+place("vaporesso-xros-corex3-06-2ml", VIT, "под стеклом, справа (зелёные коробки)", "shelf-vitrina-right")
+place("vaporesso-xros-corex3-08-2ml", VIT, "под стеклом, справа (зелёные коробки)", "shelf-vitrina-middle")
+place("vaporesso-xros-corex3-08-3ml", VIT, "под стеклом, справа (зелёные коробки)", "shelf-vitrina-right")
+place("brusko-minican-2", S4, sh(1, "слева"), "shelf-stand4-pod-liquids", 1190)
+place("vaporesso-xros-6-mini", S4, sh(1, "по центру"), "shelf-stand4-pod-liquids", 2490)
+place("vaporesso-xros-6", S4, sh(1, "по центру"), "shelf-stand4-pod-liquids", 2890)
+place("geekvape-aegis-hero-5", S4, sh(1, "справа"), "shelf-stand4-pod-liquids", 3890)
+
 # ------------------------------------------------------------------------------------
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "catalog.json")
 os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -663,6 +868,7 @@ pkg = dict(formatVersion=1, app="Tobacco Assistant", exportedAt=VERIFIED + "T00:
            products=P, compatibility=L)
 with open(out, "w", encoding="utf-8") as f:
     json.dump(pkg, f, ensure_ascii=False, indent=1)
-dev = sum(1 for p in P if p["category"] == D)
-print(f"products={len(P)} devices={dev} consumables={len(P)-dev} links={len(L)} brands={len(set(p['brand'] for p in P))}")
-print("без фото:", sum(1 for p in P if not p["imageFile"]))
+from collections import Counter
+print(f"products={len(P)} links={len(L)} brands={len(set(p['brand'] for p in P))}", dict(Counter(p['category'] for p in P)))
+print("в наличии:", sum(1 for p in P if p["inStock"]), "с местом:", sum(1 for p in P if p["zone"]))
+print("без фото (POD):", sum(1 for p in P if not p["imageFile"] and p["category"] in (D, C, K)))

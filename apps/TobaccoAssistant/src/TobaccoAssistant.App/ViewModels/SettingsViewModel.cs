@@ -1,4 +1,7 @@
+using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using TobaccoAssistant.App.Services;
 using CommunityToolkit.Mvvm.Input;
 using TobaccoAssistant.Core.Text;
 
@@ -24,6 +27,23 @@ public sealed partial class SettingsViewModel : PageViewModel
     public bool IsPortable => _main.App.Paths.IsPortable;
     public string LastScan => string.IsNullOrEmpty(_main.LastScan) ? "ещё не было" : _main.LastScan;
 
+    // ── Проверка сканера ──
+    private const string NoPort = "Не использовать";
+    private static App? AppInstance => Avalonia.Application.Current as App;
+    private DispatcherTimer? _traceTimer;
+    private int _traceKeys, _traceScans, _traceCom;
+    public ObservableCollection<string> TraceLines { get; } = [];
+    [ObservableProperty] private bool _isTracing;
+    [ObservableProperty] private string _traceSummary = "";
+    [ObservableProperty] private string? _selectedPort;
+    [ObservableProperty] private string _serialStatus = "";
+    public ObservableCollection<string> Ports { get; } = [];
+    public bool IsWindowsAdmin => App.IsElevated;
+    public string AdminHint => !OperatingSystem.IsWindows() || App.IsElevated ? "" :
+        "Справочник запущен без прав администратора. Если «Касса Розница» запущена от имени администратора, Windows не показывает справочнику нажатия сканера, пока активна касса. Тогда запустите справочник тоже от имени администратора.";
+    public bool ShowAdminHint => AdminHint.Length > 0;
+    private bool _suppressPort;
+
     public SettingsViewModel(MainViewModel main)
     {
         _main = main;
@@ -33,7 +53,117 @@ public sealed partial class SettingsViewModel : PageViewModel
         _autoBackup = s.AutoBackup;
         _sidebarCollapsed = s.SidebarCollapsed;
         _globalScanner = s.GlobalScanner;
+        RefreshPortList();
+        _serialStatus = AppInstance?.SerialStatus ?? "";
         Refresh();
+    }
+
+    private void RefreshPortList()
+    {
+        _suppressPort = true;
+        Ports.Clear();
+        Ports.Add(NoPort);
+        foreach (var p in SerialScanReader.ListPorts()) Ports.Add(p);
+        var saved = _main.App.Settings.Current.ScannerPort;
+        SelectedPort = string.IsNullOrEmpty(saved) ? NoPort
+            : Ports.FirstOrDefault(p => SerialScanReader.StripHint(p).Equals(saved, StringComparison.OrdinalIgnoreCase)) ?? AddMissing(saved);
+        _suppressPort = false;
+    }
+
+    private string AddMissing(string port) { Ports.Add(port); return port; }
+
+    [RelayCommand]
+    private void RefreshPorts()
+    {
+        RefreshPortList();
+        _main.Toast(Ports.Count > 1 ? $"COM-порты: {string.Join(", ", Ports.Skip(1))}" : "COM-портов в системе нет — сканер не в режиме COM-порта");
+    }
+
+    partial void OnSelectedPortChanged(string? value)
+    {
+        if (_suppressPort || value is null) return;
+        var settings = _main.App.Settings.Current;
+        if (value == NoPort)
+        {
+            AppInstance?.CloseSerial();
+            settings.ScannerPort = "";
+            SerialStatus = "";
+        }
+        else
+        {
+            var err = AppInstance?.OpenSerial(value, settings.ScannerBaud);
+            settings.ScannerPort = err is null ? SerialScanReader.StripHint(value) : settings.ScannerPort;
+            SerialStatus = AppInstance?.SerialStatus ?? "";
+            _main.Toast(err ?? $"Сканер читается через {SerialScanReader.StripHint(value)}", err is null ? "ok" : "error");
+        }
+        _main.App.Settings.Save();
+    }
+
+    [RelayCommand]
+    private void ToggleTrace()
+    {
+        if (IsTracing) { StopTrace(); return; }
+        var app = AppInstance;
+        if (app is null) return;
+        TraceLines.Clear();
+        _traceKeys = _traceScans = _traceCom = 0;
+        app.ScannerTrace += OnTrace;
+        app.TraceEnabled = true;
+        IsTracing = true;
+        var hook = app.GlobalHookRunning ? "фоновое чтение клавиатуры включено" : "фоновое чтение клавиатуры ВЫКЛЮЧЕНО";
+        var com = string.IsNullOrEmpty(_main.App.Settings.Current.ScannerPort) ? "COM-порт не выбран" : $"слушаю {_main.App.Settings.Current.ScannerPort}";
+        TraceSummary = $"Идёт проверка (30 секунд): {hook}, {com}. Отсканируйте любой товар — можно прямо сейчас или переключившись в кассу.";
+        _traceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        _traceTimer.Tick += (_, _) => StopTrace();
+        _traceTimer.Start();
+    }
+
+    private void OnTrace(string line)
+    {
+        if (line.StartsWith("✓")) _traceScans++;
+        else if (line.StartsWith("COM")) _traceCom++;
+        else _traceKeys++;
+        TraceLines.Insert(0, line);
+        while (TraceLines.Count > 60) TraceLines.RemoveAt(TraceLines.Count - 1);
+        OnPropertyChanged(nameof(LastScan));
+    }
+
+    private void StopTrace()
+    {
+        _traceTimer?.Stop();
+        _traceTimer = null;
+        if (AppInstance is { } app) { app.TraceEnabled = false; app.ScannerTrace -= OnTrace; }
+        IsTracing = false;
+        TraceSummary = (_traceScans, _traceKeys, _traceCom) switch
+        {
+            ( > 0, _, > 0) => "✓ Сканер работает через COM-порт, коды распознаются.",
+            ( > 0, _, _) => "✓ Сканер работает как клавиатура, коды распознаются — и в справочнике, и при открытой кассе.",
+            (0, _, > 0) => "Из COM-порта пришли данные, но код не собрался. Пришлите файл app.log из папки данных.",
+            (0, > 0, _) => "Нажатия приходят, но не похожи на сканер (медленно или без Enter). Если вы печатали руками — это нормально, отсканируйте товар.",
+            _ => OperatingSystem.IsWindows()
+                ? "От сканера ничего не пришло. Значит, он работает не как клавиатура: скорее всего, в режиме COM-порта для кассы (или HID-POS). "
+                  + (Ports.Count > 1 ? "Выберите COM-порт сканера ниже — если он не занят кассой, справочник будет читать его. " : "COM-портов в системе нет. ")
+                  + "Надёжный вариант — перевести сканер в режим клавиатуры (USB HID): тогда код получают и касса, и справочник."
+                  + (App.IsElevated ? "" : " Если касса запущена от администратора — запустите справочник тоже от администратора.")
+                : "Проверка сканера работает только в Windows.",
+        };
+    }
+
+    [RelayCommand]
+    private void RestartAsAdmin()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is null) return;
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
+            if (Avalonia.Application.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime d) d.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Перезапуск от администратора отменён", ex);
+            _main.Toast("Перезапуск отменён");
+        }
     }
 
     public override void OnCatalogChanged() => Refresh();

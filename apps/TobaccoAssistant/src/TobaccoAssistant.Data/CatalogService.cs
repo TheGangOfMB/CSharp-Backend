@@ -61,6 +61,13 @@ public sealed class CatalogService
         Changed?.Invoke();
     }
 
+    public string? ShelfPhotoPath(Product p)
+    {
+        if (string.IsNullOrWhiteSpace(p.ShelfPhoto)) return null;
+        var path = Path.Combine(Paths.ImagesDir, p.ShelfPhoto);
+        return File.Exists(path) ? path : null;
+    }
+
     public string? ImagePath(Product p)
     {
         if (string.IsNullOrWhiteSpace(p.ImageFile)) return null;
@@ -234,6 +241,23 @@ public sealed class CatalogService
         }
         res.Add(sb.ToString());
         return res;
+    }
+
+    public int RenameZone(string from, string to)
+    {
+        var n = _repo.RenameZone(from, to.Trim());
+        Reload();
+        return n;
+    }
+
+    /// <summary>Версия поставляемой базы (из catalog.json), чтобы при обновлении программы подтягивать новые данные.</summary>
+    public string BundleVersion
+    {
+        get
+        {
+            try { return HasSeed ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Paths.SeedCatalogPath)))[..16] : ""; }
+            catch { return ""; }
+        }
     }
 
     /// <summary>Привязывает штрихкод к товару (и отвязывает его от другого товара, если был).</summary>

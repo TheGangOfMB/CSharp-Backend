@@ -10,9 +10,11 @@
     <StackPanel Margin="32,4,32,40" Spacing="26" Classes="fadein">
       <!-- Hero -->
       <Grid ColumnDefinitions="Auto,*">
-        <c:ProductImage Grid.Column="0" Width="400" Height="400" CornerRadius="18" Source="{Binding Image}" HasImage="{Binding Item.HasImage}"
+        <Button Grid.Column="0" Classes="tile" VerticalAlignment="Top" Command="{Binding ViewShelfCommand}" IsEnabled="{Binding HeroIsShelf}" ToolTip.Tip="Фото полки — нажмите, чтобы открыть">
+        <c:ProductImage Width="400" Height="400" CornerRadius="18" Source="{Binding Image}" HasImage="{Binding Item.CardHasImage}"
                         Monogram="{Binding Item.Monogram}" MonogramSize="96" ImagePadding="28"
-                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" VerticalAlignment="Top" />
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" />
+        </Button>
         <StackPanel Grid.Column="1" Margin="32,4,0,0" Spacing="14">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Border Classes="badge accent"><TextBlock Text="{Binding Item.Category}" /></Border>
@@ -44,7 +46,7 @@
           </ItemsControl>
 
           <WrapPanel>
-            <Button Classes="primary" Margin="0,0,8,8" Command="{Binding CheckCompatCommand}">
+            <Button Classes="primary" Margin="0,0,8,8" Command="{Binding CheckCompatCommand}" IsVisible="{Binding IsVape}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="icon" Data="{StaticResource IconLink}" Width="16" Height="16" />
                 <TextBlock Text="Проверить совместимость" Foreground="{DynamicResource OnAccent}" />
@@ -74,6 +76,31 @@
           </WrapPanel>
         </StackPanel>
       </Grid>
+
+      <!-- Где лежит -->
+      <Border Classes="card" Padding="18" IsVisible="{Binding Product.HasLocation, FallbackValue=False}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="8" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Width="40" Height="40" CornerRadius="11" Background="{DynamicResource AccentSoft}">
+                <Path Classes="icon" Data="{StaticResource IconMapPin}" Width="20" Height="20" Stroke="{DynamicResource Accent}" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="overline" Text="ГДЕ ЛЕЖИТ" />
+                <TextBlock Text="{Binding Product.Zone}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Text="{Binding Product.Shelf}" FontSize="15" TextWrapping="Wrap" />
+            <TextBlock Classes="caption subtle" Text="Нажмите на фото, чтобы открыть на весь экран" IsVisible="{Binding ShelfImage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Button Content="Открыть фото полки" Command="{Binding ViewShelfCommand}" IsVisible="{Binding HeroIsShelf}" HorizontalAlignment="Left" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="tile" Command="{Binding ViewShelfCommand}" IsVisible="{Binding ShowShelfInCard}" Margin="16,0,0,0">
+            <Border CornerRadius="12" ClipToBounds="True" Classes="hoverlift" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+              <Image Source="{Binding ShelfImage}" MaxWidth="420" MaxHeight="260" Stretch="UniformToFill" />
+            </Border>
+          </Button>
+        </Grid>
+      </Border>
 
       <!-- Ограничения совместимости -->
       <Border CornerRadius="14" Padding="18,14" Background="{DynamicResource YellowSoft}" BorderBrush="{DynamicResource Yellow}" BorderThickness="1" IsVisible="{Binding HasLimitations}">
@@ -121,7 +148,7 @@
               </ItemsControl>
             </StackPanel>
           </Border>
-          <Border Classes="card" Padding="20,16">
+          <Border Classes="card" Padding="20,16" IsVisible="{Binding HasSources}">
             <StackPanel Spacing="10">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="h2" Text="Источники" />
@@ -147,7 +174,7 @@
       </Grid>
 
       <!-- Совместимые -->
-      <StackPanel Spacing="14">
+      <StackPanel Spacing="14" IsVisible="{Binding IsVape}">
         <StackPanel Spacing="2">
           <TextBlock Classes="h2" Text="{Binding CompatTitle}" />
           <TextBlock Classes="muted caption" Text="{Binding CompatSubtitle}" />

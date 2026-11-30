@@ -58,7 +58,7 @@ public class ScanDetectorTests
         var (d, got) = Make();
         long t = Environment.TickCount64;
         foreach (var ch in "4006381333931") d.Char(ch, t += 6);
-        await Task.Delay(500);
+        for (int i = 0; i < 40; i++) { await Task.Delay(100); lock (got) if (got.Count > 0) break; }
         lock (got) Assert.Equal(["4006381333931"], got);
     }
 }

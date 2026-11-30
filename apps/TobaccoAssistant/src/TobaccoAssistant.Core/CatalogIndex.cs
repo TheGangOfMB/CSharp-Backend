@@ -48,6 +48,10 @@ public sealed class CatalogIndex
     {
         foreach (var v in Barcode.Variants(Barcode.Normalize(code)))
             if (_byBarcode.TryGetValue(v, out var p)) return p;
+        // код маркировки «Честный знак»: ищем по GTIN внутри
+        if (Barcode.ExtractGtin(code) is { } gtin)
+            foreach (var v in Barcode.Variants(gtin))
+                if (_byBarcode.TryGetValue(v, out var p)) return p;
         return null;
     }
 

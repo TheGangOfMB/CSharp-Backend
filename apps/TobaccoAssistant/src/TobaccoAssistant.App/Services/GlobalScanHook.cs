@@ -31,6 +31,9 @@ public sealed class GlobalScanHook : IDisposable
 
     public bool IsActive => _hook != 0;
 
+    /// <summary>Для проверки сканера: каждое нажатие (символ или null, если клавиша служебная; метка времени, мс).</summary>
+    public Action<string, uint>? KeyObserved { get; set; }
+
     public GlobalScanHook(Action<string> onScan)
     {
         _proc = Callback;
@@ -60,8 +63,10 @@ public sealed class GlobalScanHook : IDisposable
             {
                 var k = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
                 var vk = (int)k.vkCode;
+                var ch = ToChar(vk);
+                KeyObserved?.Invoke(vk switch { VK_RETURN => "Enter", VK_TAB => "Tab", _ => ch?.ToString() ?? $"[клавиша {vk:X2}]" }, k.time);
                 if (vk is VK_RETURN or VK_TAB) _detector.Terminator(k.time);
-                else if (ToChar(vk) is { } ch) _detector.Char(ch, k.time);
+                else if (ch is { } c) _detector.Char(c, k.time);
             }
         }
         catch (Exception ex) { Log.Error("Ошибка обработки нажатия сканера", ex); }

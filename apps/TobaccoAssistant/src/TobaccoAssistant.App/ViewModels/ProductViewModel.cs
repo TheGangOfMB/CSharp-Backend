@@ -44,6 +44,13 @@ public sealed partial class ProductViewModel : PageViewModel
     [ObservableProperty] private string _verifiedText = "";
     [ObservableProperty] private string _sourceKindText = "";
     [ObservableProperty] private bool _hasSummary;
+    [ObservableProperty] private Bitmap? _shelfImage;
+    [ObservableProperty] private bool _isVape;
+    [ObservableProperty] private bool _hasSources;
+    public string? ShelfPhotoPath { get; private set; }
+    /// <summary>Нет фото товара — в шапке показываем фото полки.</summary>
+    [ObservableProperty] private bool _heroIsShelf;
+    [ObservableProperty] private bool _showShelfInCard;
 
     public ProductViewModel(MainViewModel main, string id)
     {
@@ -62,11 +69,22 @@ public sealed partial class ProductViewModel : PageViewModel
         if (p is null) return;
         Item = _main.MakeItem(p);
         IsFavorite = p.IsFavorite;
-        _ = LoadImageAsync();
         HasSummary = !string.IsNullOrWhiteSpace(p.Summary);
+        IsVape = p.IsVape;
+        ShelfPhotoPath = _main.App.Catalog.ShelfPhotoPath(p);
+        ShelfImage = Services.ImageCache.Get(ShelfPhotoPath, 1000);
+        HeroIsShelf = !Item.HasImage && ShelfImage != null;
+        ShowShelfInCard = ShelfImage != null && !HeroIsShelf;
+        _ = LoadImageAsync();
 
         KeySpecs.Clear();
-        if (p.IsDevice)
+        if (!p.IsVape)
+        {
+            KeySpecs.Add(new("Где лежит", p.HasLocation ? p.Zone : "не указано", "IconMapPin"));
+            KeySpecs.Add(new("Цена", p.RetailPrice is null ? "—" : Fmt.Money(p.RetailPrice), "IconTag"));
+            KeySpecs.Add(new("Наличие", Item.StockText, "IconPackage"));
+        }
+        else if (p.IsDevice)
         {
             KeySpecs.Add(new("Аккумулятор", Item.Battery, "IconBattery"));
             KeySpecs.Add(new("Мощность", Fmt.Power(p), "IconZap"));
@@ -86,6 +104,7 @@ public sealed partial class ProductViewModel : PageViewModel
         S("Полное название", p.Name);
         S("Производитель", p.Brand);
         S("Категория", p.Category.ToRussian());
+        S("Где лежит", p.LocationText);
         S("Система / серия расходников", p.Platform);
         S(p.IsDevice ? "Поддерживаемое сопротивление" : "Сопротивление", Fmt.Resistance(p));
         S(p.IsDevice ? "Выходная мощность" : "Рабочая мощность", Fmt.Power(p));
@@ -108,12 +127,14 @@ public sealed partial class ProductViewModel : PageViewModel
         Sources.Clear();
         foreach (var u in p.SourceList)
             Sources.Add(new SourceLink(u, Uri.TryCreate(u, UriKind.Absolute, out var uri) ? uri.Host.Replace("www.", "") : u));
+        HasSources = Sources.Count > 0;
         VerifiedText = string.IsNullOrWhiteSpace(p.VerifiedOn) ? "Дата проверки не указана" : $"Проверено {FormatDate(p.VerifiedOn)}";
         SourceKindText = p.SourceKind switch
         {
             "official" => "Официальные данные производителя",
             "retailer" => "Данные продавцов (официальный сайт недоступен)",
             "mixed" => "Производитель + данные продавцов",
+            "shop" => "По фото витрины магазина (место и цена)",
             _ => "Добавлено вручную",
         };
 
@@ -137,7 +158,7 @@ public sealed partial class ProductViewModel : PageViewModel
     {
         if (Product is null) return;
         var path = _main.App.Catalog.ImagePath(Product);
-        Image = await Services.ImageCache.GetAsync(path, 900);
+        Image = await Services.ImageCache.GetAsync(path, 900) ?? (HeroIsShelf ? ShelfImage : null);
     }
 
     private static string FormatDate(string iso)
@@ -157,6 +178,7 @@ public sealed partial class ProductViewModel : PageViewModel
 
     [RelayCommand] private void OpenRelated(CompatItem item) => _main.OpenProduct(item.Item.Id);
     [RelayCommand] private void Edit() => _main.OpenEditor(_id);
+    [RelayCommand] private void ViewShelf() => _main.OpenPhoto(ShelfPhotoPath, Product?.LocationText ?? "");
     [RelayCommand] private Task OpenSource(SourceLink link) => _main.App.OpenUrlAsync(link.Url);
 
     [RelayCommand]

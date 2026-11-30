@@ -50,6 +50,10 @@ public static class Fmt
             if (p.PowerMaxW is not null) parts.Add($"до {Num(p.PowerMaxW.Value)} Вт");
             if (!string.IsNullOrWhiteSpace(p.Platform)) parts.Add($"картриджи {p.Platform}");
         }
+        else if (!p.IsVape)
+        {
+            if (!string.IsNullOrWhiteSpace(p.Summary)) parts.Add(p.Summary);
+        }
         else
         {
             if (!string.IsNullOrWhiteSpace(p.CoilType)) parts.Add(p.CoilType);

@@ -14,6 +14,11 @@ public sealed class AppSettings
     /// <summary>Слушать сканер, даже когда активна другая программа (касса).</summary>
     public bool GlobalScanner { get; set; } = true;
     public int ScanPopupSeconds { get; set; } = 10;
+    /// <summary>COM-порт сканера (режим USB VCOM); пусто — не читать порт.</summary>
+    public string ScannerPort { get; set; } = "";
+    public int ScannerBaud { get; set; } = 9600;
+    /// <summary>Какая версия поставляемой базы уже применена (для автообновления при новой версии программы).</summary>
+    public string LastBundleVersion { get; set; } = "";
     public double WindowWidth { get; set; } = 1360;
     public double WindowHeight { get; set; } = 860;
     public int? WindowX { get; set; }

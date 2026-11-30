@@ -80,6 +80,8 @@ IMAGES = {
     "minican-cartridge-08.webp": ("https://en.brusko.ru/imgs/cartridges/M4_big.png", None),
     "brusko-minican-6.webp": ("https://en.brusko.ru/imgs/catalog/minican6/device-high.png", None),
     "brusko-minican-5.webp": ("https://en.brusko.ru/imgs/catalog/minican5/device-high.png", None),
+    "brusko-minican-2.webp": ("https://en.brusko.ru/imgs/catalog/minican2/minican2.png", None),
+    "geekvape-aegis-hero-5.webp": (GV + "Aegis-Hero-5.webp", None),
 }
 
 CTX = ssl.create_default_context(cafile="/root/.ccr/ca-bundle.crt") if os.path.exists("/root/.ccr/ca-bundle.crt") else ssl.create_default_context()

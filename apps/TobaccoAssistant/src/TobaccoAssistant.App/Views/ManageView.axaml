@@ -63,6 +63,12 @@
                     <MenuItem Header="POD-систему (устройство)" Command="{Binding NewCommand}" CommandParameter="0" />
                     <MenuItem Header="Картридж" Command="{Binding NewCommand}" CommandParameter="1" />
                     <MenuItem Header="Испаритель" Command="{Binding NewCommand}" CommandParameter="2" />
+                    <Separator />
+                    <MenuItem Header="Сигареты / папиросы" Command="{Binding NewCommand}" CommandParameter="3" />
+                    <MenuItem Header="Стики" Command="{Binding NewCommand}" CommandParameter="4" />
+                    <MenuItem Header="Одноразку" Command="{Binding NewCommand}" CommandParameter="5" />
+                    <MenuItem Header="Жидкость" Command="{Binding NewCommand}" CommandParameter="6" />
+                    <MenuItem Header="Другой товар" Command="{Binding NewCommand}" CommandParameter="10" />
                   </MenuFlyout>
                 </Button.Flyout>
               </Button>
@@ -72,6 +78,14 @@
               <ComboBoxItem Content="POD-системы" />
               <ComboBoxItem Content="Картриджи" />
               <ComboBoxItem Content="Испарители" />
+              <ComboBoxItem Content="Сигареты" />
+              <ComboBoxItem Content="Стики / нагревание" />
+              <ComboBoxItem Content="Одноразки" />
+              <ComboBoxItem Content="Жидкости" />
+              <ComboBoxItem Content="Паучи (снюс)" />
+              <ComboBoxItem Content="Для кальяна" />
+              <ComboBoxItem Content="Сигариллы" />
+              <ComboBoxItem Content="Прочее" />
             </ComboBox>
             <TextBlock Classes="caption subtle" Text="{Binding CountText}" />
           </StackPanel>
@@ -171,8 +185,24 @@
                         </StackPanel>
                       </Grid>
 
-                      <!-- Характеристики -->
+                      <!-- Где лежит -->
                       <StackPanel Spacing="12">
+                        <TextBlock Classes="h3" Text="Где лежит" />
+                        <Grid ColumnDefinitions="*,12,*,20,160">
+                          <StackPanel><TextBlock Classes="label" Text="Зона (шкаф, стеллаж, витрина)" /><AutoCompleteBox Text="{Binding Zone}" ItemsSource="{Binding KnownZones}" FilterMode="Contains" MinimumPrefixLength="0" Watermark="Шкаф 3" /></StackPanel>
+                          <StackPanel Grid.Column="2"><TextBlock Classes="label" Text="Полка / место" /><TextBox Text="{Binding Shelf}" Watermark="4-я полка сверху, справа" /></StackPanel>
+                          <StackPanel Grid.Column="4" Spacing="6">
+                            <TextBlock Classes="label" Text="Фото полки" />
+                            <Border CornerRadius="8" ClipToBounds="True" Height="90" Background="{DynamicResource Surface2}">
+                              <Image Source="{Binding ShelfPreview}" Stretch="UniformToFill" />
+                            </Border>
+                            <Button Content="Загрузить" Command="{Binding PickShelfPhotoCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+                          </StackPanel>
+                        </Grid>
+                      </StackPanel>
+
+                      <!-- Характеристики -->
+                      <StackPanel Spacing="12" IsVisible="{Binding IsVapeCategory}">
                         <TextBlock Classes="h3" Text="Характеристики" />
                         <Grid ColumnDefinitions="*,12,*,12,*">
                           <StackPanel IsVisible="{Binding IsConsumable}"><TextBlock Classes="label" Text="Сопротивление, Ом" /><TextBox Text="{Binding Resistance}" Watermark="0,8" /></StackPanel>
@@ -225,7 +255,7 @@
                       </StackPanel>
 
                       <!-- Совместимость -->
-                      <StackPanel Spacing="12">
+                      <StackPanel Spacing="12" IsVisible="{Binding IsVapeCategory}">
                         <TextBlock Classes="h3" Text="{Binding LinksTitle}" />
                         <Panel>
                           <TextBox Text="{Binding LinkQuery}" Watermark="{Binding LinkHint}" Padding="34,7,10,7" />

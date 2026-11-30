@@ -44,7 +44,17 @@ public sealed partial class ProductItem : ObservableObject
         : Product.IsDevice
             ? $"{CompatibleCount} {Fmt.Plural(CompatibleCount, "совместимый расходник", "совместимых расходника", "совместимых расходников")}"
             : $"{CompatibleCount} {Fmt.Plural(CompatibleCount, "совместимое устройство", "совместимых устройства", "совместимых устройств")}";
-    public string CompatibleCardText => CompatibleCount == 0 ? "Нет данных о совместимости"
+    public bool IsVape => Product.IsVape;
+    public bool HasLocation => Product.HasLocation;
+    public string Location => Product.LocationText;
+    public string Zone => Product.Zone;
+    public string Shelf => Product.Shelf;
+    /// <summary>Вторая строка в подсказках поиска.</summary>
+    public string SuggestLine => Product.IsVape
+        ? $"{Category} · {Resistance} · {CompatibleText}" + (HasLocation ? $" · {Product.Zone}" : "")
+        : $"{Category}" + (HasLocation ? $" · {Location}" : "") + (HasPrice ? $" · {RetailPrice}" : "");
+    public string CompatibleCardText => !Product.IsVape ? (HasLocation ? (Product.Shelf.Length > 0 ? Product.Shelf : Product.Zone) : "Место не указано")
+        : CompatibleCount == 0 ? "Нет данных о совместимости"
         : Product.IsDevice ? $"{CompatibleCount} {Fmt.Plural(CompatibleCount, "расходник", "расходника", "расходников")}"
         : $"Подходит к {CompatibleCount} {Fmt.Plural(CompatibleCount, "устройству", "устройствам", "устройствам")}";
     public string CompatibleShort => CompatibleCount.ToString();
@@ -81,8 +91,35 @@ public sealed partial class ProductItem : ObservableObject
         {
             _thumb = bmp;
             OnPropertyChanged(nameof(Thumb));
+            OnPropertyChanged(nameof(CardImage));
         });
     }
 
     public Bitmap? LargeImage => ImageCache.Get(_imagePath, 900);
+
+    /// <summary>Путь к фото полки (если указано).</summary>
+    public string? ShelfPhotoPath { get; init; }
+    public bool HasShelfPhoto => ShelfPhotoPath != null;
+    private Bitmap? _shelfThumb;
+    private bool _shelfRequested;
+    /// <summary>Миниатюра фото полки — для карточек без фото товара.</summary>
+    public Bitmap? ShelfThumb
+    {
+        get
+        {
+            if (!_shelfRequested && ShelfPhotoPath != null)
+            {
+                _shelfRequested = true;
+                _ = Task.Run(async () =>
+                {
+                    var b = ImageCache.Get(ShelfPhotoPath, 480);
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { _shelfThumb = b; OnPropertyChanged(nameof(ShelfThumb)); OnPropertyChanged(nameof(CardImage)); });
+                });
+            }
+            return _shelfThumb;
+        }
+    }
+    /// <summary>Картинка карточки: фото товара, а если его нет — фото полки, где он стоит.</summary>
+    public Bitmap? CardImage => HasImage ? Thumb : ShelfThumb;
+    public bool CardHasImage => HasImage || HasShelfPhoto;
 }

@@ -70,6 +70,14 @@ public static class SearchVocabulary
         ["подсистема"] = ProductCategory.Device, ["подсистемы"] = ProductCategory.Device, ["система"] = ProductCategory.Device,
         ["набор"] = ProductCategory.Device, ["kit"] = ProductCategory.Device, ["device"] = ProductCategory.Device,
         ["аппарат"] = ProductCategory.Device,
+        ["сигареты"] = ProductCategory.Cigarettes, ["сигарета"] = ProductCategory.Cigarettes, ["сиги"] = ProductCategory.Cigarettes,
+        ["папиросы"] = ProductCategory.Cigarettes,
+        ["стики"] = ProductCategory.HeatSticks, ["стик"] = ProductCategory.HeatSticks,
+        ["одноразка"] = ProductCategory.Disposable, ["одноразки"] = ProductCategory.Disposable, ["одноразовая"] = ProductCategory.Disposable,
+        ["жидкость"] = ProductCategory.Liquid, ["жидкости"] = ProductCategory.Liquid, ["жижа"] = ProductCategory.Liquid, ["жижи"] = ProductCategory.Liquid,
+        ["снюс"] = ProductCategory.Pouches, ["паучи"] = ProductCategory.Pouches,
+        ["кальян"] = ProductCategory.Hookah, ["кальяна"] = ProductCategory.Hookah,
+        ["сигариллы"] = ProductCategory.Cigarillos,
     };
 
     /// <summary>Единицы измерения — в запросе игнорируются, число остаётся.</summary>

@@ -180,6 +180,35 @@ Step("bg scan unknown", () => vm.OnGlobalScan("4006381333931", activeWindow: fal
 PopupShot("31-popup-unknown");
 Step("popup open", () => { ((ScanPopupViewModel)popup!.DataContext!).Open(); if (vm.CurrentPage is not BarcodeAssignViewModel) throw new Exception("клик по окошку не открыл привязку"); });
 
+// --- «Где лежит» ---
+Step("search marlboro", () => { vm.Navigate("home"); Pump(3); vm.SearchText = "мальборо"; });
+Shot("32-search-marlboro");
+Step("marlboro page", () => { vm.IsSuggestOpen = false; vm.OpenProduct("shop-marlboro"); });
+Shot("33-product-marlboro", 14);
+Step("viewer", () => ((ProductViewModel)vm.CurrentPage).ViewShelfCommand.Execute(null));
+Shot("34-viewer", 10);
+Step("viewer close", () => vm.CloseViewerCommand.Execute(null));
+Step("map", () => vm.Navigate("map"));
+Shot("35-map", 14);
+Step("map zone", () => { var m = (StoreMapViewModel)vm.CurrentPage; m.Selected = m.Zones.First(z => z.Name.StartsWith("Стеллаж 6")); });
+Shot("36-map-stand6", 12);
+Step("shop catalog", () => vm.Navigate("shop"));
+Shot("37-shop-catalog", 14);
+Step("vape with place", () => vm.OpenProduct("smoant-k-4-coil"));
+Shot("38-k4-with-place", 14);
+
+// --- проверка сканера ---
+Step("scanner check", () =>
+{
+    vm.Navigate("settings");
+    Pump(6);
+    var sv = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w).OfType<Avalonia.Controls.ScrollViewer>()
+        .Where(x => x.Extent.Height > x.Viewport.Height + 50).OrderByDescending(x => x.Extent.Height).First();
+    sv.Offset = new Avalonia.Vector(0, 560);
+});
+Shot("39-scanner-check", 12);
+Step("marking scan", () => { vm.HandleScan("0104607012345674215Ab3!x\u001d93abcd"); if (vm.CurrentPage is not ProductViewModel) throw new Exception("код маркировки не открыл товар"); });
+
 var log = Path.Combine(dataDir, "app.log");
 if (File.Exists(log)) { Console.WriteLine("--- app.log ---"); Console.WriteLine(File.ReadAllText(log)); }
 Console.WriteLine(errors == 0 ? "OK: все сценарии выполнены" : $"ОШИБОК: {errors}");

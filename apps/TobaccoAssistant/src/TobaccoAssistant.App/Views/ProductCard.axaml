@@ -9,7 +9,13 @@
     <Border Classes="card hoverlift" Width="232" ClipToBounds="True">
       <StackPanel>
         <Panel Height="176">
-          <c:ProductImage CornerRadius="13,13,0,0" Source="{Binding Thumb}" HasImage="{Binding HasImage}" Monogram="{Binding Monogram}" />
+          <c:ProductImage CornerRadius="13,13,0,0" Source="{Binding CardImage}" HasImage="{Binding CardHasImage}" Monogram="{Binding Monogram}" />
+          <Border Classes="badge" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10" IsVisible="{Binding HasLocation}" Background="#CC000000">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Path Classes="icon" Data="{StaticResource IconMapPin}" Width="11" Height="11" Stroke="#FFFFFF" />
+              <TextBlock Text="{Binding Zone}" Foreground="#FFFFFF" FontSize="11.5" FontWeight="Medium" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Border>
           <Border Classes="badge" Classes.green="{Binding InStock}" Classes.gray="{Binding !InStock}"
                   HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
             <TextBlock Text="{Binding StockText}" />
@@ -37,7 +43,10 @@
           <TextBlock Classes="caption muted" Text="{Binding ShortSpecs}" TextTrimming="CharacterEllipsis" />
           <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,2" />
           <Grid ColumnDefinitions="Auto,*,Auto">
-            <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconLink}" Stroke="{DynamicResource Accent}" />
+            <Panel Width="14" Height="14">
+              <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconLink}" Stroke="{DynamicResource Accent}" IsVisible="{Binding IsVape}" />
+              <Path Classes="icon" Width="14" Height="14" Data="{StaticResource IconMapPin}" Stroke="{DynamicResource Accent}" IsVisible="{Binding !IsVape}" />
+            </Panel>
             <TextBlock Grid.Column="1" Margin="7,0,0,0" Classes="caption" Foreground="{DynamicResource Text2}" Text="{Binding CompatibleCardText}" ToolTip.Tip="{Binding CompatibleText}"
                        TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             <TextBlock Grid.Column="2" Classes="caption" FontWeight="SemiBold" Text="{Binding RetailPrice}" IsVisible="{Binding HasPrice}" VerticalAlignment="Center" />

@@ -26,7 +26,31 @@ public sealed class AppServices
     {
         Instance = new AppServices(new AppPaths(dataDir));
         Instance.Catalog.Initialize();
+        Instance.ApplyBundleUpdateIfNeeded();
         return Instance;
+    }
+
+    /// <summary>
+    /// Новая версия программы принесла обновлённую базу — аккуратно вливаем её: новые товары добавляются,
+    /// характеристики обновляются, а цены, остатки, штрихкоды и места, заданные в магазине, сохраняются.
+    /// </summary>
+    private void ApplyBundleUpdateIfNeeded()
+    {
+        try
+        {
+            var v = Catalog.BundleVersion;
+            if (v.Length == 0 || v == Settings.Current.LastBundleVersion) return;
+            if (Settings.Current.LastBundleVersion.Length > 0)
+            {
+                Catalog.CreateBackup(Path.Combine(Paths.BackupsDir, $"before-update-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip"));
+                Catalog.SeedFromBundle(replace: false);
+                Catalog.Reload();
+                Log.Info("Применено обновление исходной базы " + v);
+            }
+            Settings.Current.LastBundleVersion = v;
+            Settings.Save();
+        }
+        catch (Exception ex) { Log.Error("Не удалось применить обновление базы", ex); }
     }
 
     public async Task OpenUrlAsync(string url)

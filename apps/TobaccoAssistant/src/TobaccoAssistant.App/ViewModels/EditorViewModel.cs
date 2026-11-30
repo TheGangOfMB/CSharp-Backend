@@ -39,6 +39,11 @@ public sealed partial class EditorViewModel : ViewModelBase
     [ObservableProperty] private string _platform = "";
     [ObservableProperty] private string _aliases = "";
     [ObservableProperty] private string _barcodes = "";
+    [ObservableProperty] private string _zone = "";
+    [ObservableProperty] private string _shelf = "";
+    [ObservableProperty] private string _shelfPhoto = "";
+    [ObservableProperty] private Bitmap? _shelfPreview;
+    public IReadOnlyList<string> KnownZones { get; private set; } = [];
     [ObservableProperty] private string _resistance = "";
     [ObservableProperty] private string _resistanceMin = "";
     [ObservableProperty] private string _resistanceMax = "";
@@ -67,13 +72,14 @@ public sealed partial class EditorViewModel : ViewModelBase
     [ObservableProperty] private string _linkQuery = "";
     [ObservableProperty] private bool _linkListOpen;
 
-    public IReadOnlyList<string> CategoryOptions { get; } = ["POD-система (устройство)", "Картридж", "Испаритель"];
+    public IReadOnlyList<string> CategoryOptions { get; } = ProductCategoryExtensions.All.Select(c => c == ProductCategory.Device ? "POD-система (устройство)" : c.ToRussian()).ToList();
     public IReadOnlyList<string> KnownBrands { get; }
     public IReadOnlyList<string> KnownPlatforms { get; }
     public ObservableCollection<LinkEditItem> Links { get; } = [];
     public ObservableCollection<ProductItem> LinkMatches { get; } = [];
     public bool IsDevice => CategoryIndex == 0;
-    public bool IsConsumable => CategoryIndex != 0;
+    public bool IsConsumable => CategoryIndex is 1 or 2;
+    public bool IsVapeCategory => CategoryIndex is 0 or 1 or 2;
     public string LinksTitle => IsDevice ? "Совместимые расходники" : "Совместимые устройства";
     public string LinkHint => IsDevice ? "Найдите картридж или испаритель…" : "Найдите устройство…";
     public string Margin => Fmt.TryParseDouble(PurchasePrice, out var buy) && Fmt.TryParseDouble(RetailPrice, out var sell) && buy > 0
@@ -115,6 +121,9 @@ public sealed partial class EditorViewModel : ViewModelBase
     private void FillFrom(Product p)
     {
         Name = p.Name; Brand = p.Brand; CategoryIndex = (int)p.Category; Platform = p.Platform; Aliases = p.Aliases; Barcodes = p.Barcodes;
+        Zone = p.Zone; Shelf = p.Shelf; ShelfPhoto = p.ShelfPhoto;
+        ShelfPreview = ImageCache.Get(_main.App.Catalog.ShelfPhotoPath(p), 480);
+        KnownZones = _main.App.Catalog.Index.Products.Select(x => x.Zone).Where(z => z.Length > 0).Distinct().OrderBy(z => z).ToList();
         Resistance = Fmt.Inv(p.ResistanceOhm); ResistanceMin = Fmt.Inv(p.ResistanceMinOhm); ResistanceMax = Fmt.Inv(p.ResistanceMaxOhm);
         ResistanceText = p.ResistanceText; PowerMin = Fmt.Inv(p.PowerMinW); PowerMax = Fmt.Inv(p.PowerMaxW);
         Capacity = Fmt.Inv(p.CapacityMl); CapacityText = p.CapacityText; Battery = p.BatteryMah?.ToString(CultureInfo.InvariantCulture) ?? "";
@@ -131,6 +140,7 @@ public sealed partial class EditorViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsDevice));
         OnPropertyChanged(nameof(IsConsumable));
+        OnPropertyChanged(nameof(IsVapeCategory));
         OnPropertyChanged(nameof(LinksTitle));
         OnPropertyChanged(nameof(LinkHint));
     }
@@ -174,6 +184,18 @@ public sealed partial class EditorViewModel : ViewModelBase
             ImagePreview = ImageCache.Get(Path.Combine(_main.App.Catalog.ImagesDirectory, ImageFile), 480);
             _main.Toast("Фото загружено. Не забудьте сохранить товар");
         }, "Не удалось загрузить фото");
+    }
+
+    [RelayCommand]
+    private async Task PickShelfPhoto()
+    {
+        await _main.RunSafeAsync(async () =>
+        {
+            var path = await _main.App.PickOpenFileAsync("Фото полки или шкафа", ("Изображения", ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"]));
+            if (path is null) return;
+            ShelfPhoto = _main.App.Catalog.ImportImage(path, "shelf-" + (_originalId ?? "new"));
+            ShelfPreview = ImageCache.Get(Path.Combine(_main.App.Catalog.ImagesDirectory, ShelfPhoto), 480);
+        }, "Не удалось загрузить фото полки");
     }
 
     [RelayCommand]
@@ -227,6 +249,7 @@ public sealed partial class EditorViewModel : ViewModelBase
 
         var p = _source.Clone();
         p.Name = Name.Trim(); p.Brand = Brand.Trim(); p.Category = (ProductCategory)CategoryIndex; p.Platform = Platform.Trim(); p.Aliases = Aliases.Trim();
+        p.Zone = Zone.Trim(); p.Shelf = Shelf.Trim(); p.ShelfPhoto = ShelfPhoto;
         p.Barcodes = string.Join("\n", Barcodes.Split(['\n', ';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(Core.Barcode.Normalize).Where(b => b.Length > 0).Distinct());
         p.ResistanceOhm = IsConsumable ? r : null;

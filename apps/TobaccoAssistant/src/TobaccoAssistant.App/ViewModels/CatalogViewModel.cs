@@ -6,7 +6,7 @@ using TobaccoAssistant.Core.Text;
 
 namespace TobaccoAssistant.App.ViewModels;
 
-public enum CatalogMode { All, Devices, Cartridges, Coils, Favorites }
+public enum CatalogMode { All, Devices, Cartridges, Coils, Favorites, Shop }
 
 /// <summary>Каталог с фильтрами (производитель, категория, сопротивление, объём, мощность, наличие) и двумя видами отображения.</summary>
 public sealed partial class CatalogViewModel : PageViewModel
@@ -21,6 +21,7 @@ public sealed partial class CatalogViewModel : PageViewModel
         CatalogMode.Cartridges => "Картриджи",
         CatalogMode.Coils => "Испарители",
         CatalogMode.Favorites => "Избранное",
+        CatalogMode.Shop => "Табак и одноразки",
         _ => "Все товары",
     };
     public override string NavKey => _brandPreset != null ? "brands" : _mode switch
@@ -29,6 +30,7 @@ public sealed partial class CatalogViewModel : PageViewModel
         CatalogMode.Cartridges => "cartridges",
         CatalogMode.Coils => "coils",
         CatalogMode.Favorites => "favorites",
+        CatalogMode.Shop => "shop",
         _ => "all",
     };
     private readonly string? _brandPreset;
@@ -39,6 +41,7 @@ public sealed partial class CatalogViewModel : PageViewModel
         CatalogMode.Devices => "Устройства и их совместимые расходники",
         CatalogMode.Cartridges => "Сменные картриджи (поды)",
         CatalogMode.Coils => "Сменные испарители",
+        CatalogMode.Shop => "Сигареты, стики, одноразки, жидкости, снюс и табак для кальяна — с местом на полке",
         _ => _brandPreset != null ? $"Весь ассортимент {_brandPreset} в базе" : "Полный каталог устройств и расходников",
     };
 
@@ -47,7 +50,7 @@ public sealed partial class CatalogViewModel : PageViewModel
     public ObservableCollection<FilterOption> Categories { get; } = [];
     public ObservableCollection<FilterOption> Resistances { get; } = [];
     public ObservableCollection<FilterOption> Capacities { get; } = [];
-    public bool ShowCategoryFilter => _mode is CatalogMode.All or CatalogMode.Favorites;
+    public bool ShowCategoryFilter => _mode is CatalogMode.All or CatalogMode.Favorites or CatalogMode.Shop;
 
     [ObservableProperty] private string _filterText = "";
     [ObservableProperty] private string _powerText = "";
@@ -89,6 +92,7 @@ public sealed partial class CatalogViewModel : PageViewModel
             CatalogMode.Cartridges => all.Where(p => p.Category == ProductCategory.Cartridge),
             CatalogMode.Coils => all.Where(p => p.Category == ProductCategory.Coil),
             CatalogMode.Favorites => all.Where(p => p.IsFavorite),
+            CatalogMode.Shop => all.Where(p => !p.IsVape),
             _ => all,
         };
         return all;
@@ -108,7 +112,7 @@ public sealed partial class CatalogViewModel : PageViewModel
         foreach (var g in items.GroupBy(p => p.Brand).OrderBy(g => g.Key))
             Brands.Add(new FilterOption(g.Key, g.Key, g.Count(), Apply) { IsChecked = keepBrands.Contains(g.Key) });
         Categories.Clear();
-        foreach (var c in new[] { ProductCategory.Device, ProductCategory.Cartridge, ProductCategory.Coil })
+        foreach (var c in ProductCategoryExtensions.All)
         {
             var n = items.Count(p => p.Category == c);
             if (n > 0) Categories.Add(new FilterOption(c.ToRussianPlural(), c, n, Apply) { IsChecked = keepCats.Contains(c) });

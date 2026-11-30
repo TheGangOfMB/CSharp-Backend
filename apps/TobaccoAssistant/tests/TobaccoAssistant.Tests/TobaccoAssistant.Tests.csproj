@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\data\catalog.json" Link="Seed\catalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\data\images\**" Link="Seed\images\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

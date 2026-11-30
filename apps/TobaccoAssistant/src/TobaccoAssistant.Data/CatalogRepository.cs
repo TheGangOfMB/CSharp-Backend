@@ -7,7 +7,7 @@ namespace TobaccoAssistant.Data;
 /// <summary>Хранилище каталога в локальной базе SQLite.</summary>
 public sealed class CatalogRepository
 {
-    public const int SchemaVersion = 2;
+    public const int SchemaVersion = 3;
     private readonly string _connectionString;
     public string DbPath { get; }
 
@@ -49,6 +49,9 @@ public sealed class CatalogRepository
                 platform TEXT NOT NULL DEFAULT '',
                 aliases TEXT NOT NULL DEFAULT '',
                 barcodes TEXT NOT NULL DEFAULT '',
+                zone TEXT NOT NULL DEFAULT '',
+                shelf TEXT NOT NULL DEFAULT '',
+                shelf_photo TEXT NOT NULL DEFAULT '',
                 resistance_ohm REAL NULL,
                 resistance_min_ohm REAL NULL,
                 resistance_max_ohm REAL NULL,
@@ -108,10 +111,11 @@ public sealed class CatalogRepository
             using var r = info.ExecuteReader();
             while (r.Read()) cols.Add(r.GetString(1));
         }
-        if (!cols.Contains("barcodes"))
+        foreach (var col in new[] { "barcodes", "zone", "shelf", "shelf_photo" })
         {
+            if (cols.Contains(col)) continue;
             using var alter = c.CreateCommand();
-            alter.CommandText = "ALTER TABLE products ADD COLUMN barcodes TEXT NOT NULL DEFAULT '';";
+            alter.CommandText = $"ALTER TABLE products ADD COLUMN {col} TEXT NOT NULL DEFAULT '';";
             alter.ExecuteNonQuery();
         }
     }
@@ -167,7 +171,7 @@ public sealed class CatalogRepository
         return new Product
         {
             Id = S("id"), Name = S("name"), Brand = S("brand"), Category = (ProductCategory)r.GetInt32(r.GetOrdinal("category")),
-            Platform = S("platform"), Aliases = S("aliases"), Barcodes = S("barcodes"),
+            Platform = S("platform"), Aliases = S("aliases"), Barcodes = S("barcodes"), Zone = S("zone"), Shelf = S("shelf"), ShelfPhoto = S("shelf_photo"),
             ResistanceOhm = D("resistance_ohm"), ResistanceMinOhm = D("resistance_min_ohm"), ResistanceMaxOhm = D("resistance_max_ohm"),
             ResistanceText = S("resistance_text"), PowerMinW = D("power_min_w"), PowerMaxW = D("power_max_w"),
             CapacityMl = D("capacity_ml"), CapacityText = S("capacity_text"), BatteryMah = I("battery_mah"),
@@ -187,7 +191,7 @@ public sealed class CatalogRepository
 
     private static readonly string[] Columns =
     [
-        "id", "name", "brand", "category", "platform", "aliases", "barcodes", "resistance_ohm", "resistance_min_ohm", "resistance_max_ohm",
+        "id", "name", "brand", "category", "platform", "aliases", "barcodes", "zone", "shelf", "shelf_photo", "resistance_ohm", "resistance_min_ohm", "resistance_max_ohm",
         "resistance_text", "power_min_w", "power_max_w", "capacity_ml", "capacity_text", "battery_mah", "fill_type", "coil_type",
         "pack_qty", "summary", "features", "limitations", "notes", "image_file", "image_source", "source_urls", "verified_on",
         "source_kind", "in_stock", "quantity", "purchase_price", "retail_price", "is_favorite", "created_at", "updated_at",
@@ -198,7 +202,7 @@ public sealed class CatalogRepository
         object N(object? v) => v ?? DBNull.Value;
         var values = new object[]
         {
-            p.Id, p.Name, p.Brand, (int)p.Category, p.Platform, p.Aliases, p.Barcodes, N(p.ResistanceOhm), N(p.ResistanceMinOhm), N(p.ResistanceMaxOhm),
+            p.Id, p.Name, p.Brand, (int)p.Category, p.Platform, p.Aliases, p.Barcodes, p.Zone, p.Shelf, p.ShelfPhoto, N(p.ResistanceOhm), N(p.ResistanceMinOhm), N(p.ResistanceMaxOhm),
             p.ResistanceText, N(p.PowerMinW), N(p.PowerMaxW), N(p.CapacityMl), p.CapacityText, N(p.BatteryMah), p.FillType, p.CoilType,
             N(p.PackQty), p.Summary, p.Features, p.Limitations, p.Notes, p.ImageFile, p.ImageSource, p.SourceUrls, p.VerifiedOn,
             p.SourceKind, p.InStock ? 1 : 0, p.Quantity,
@@ -291,6 +295,17 @@ public sealed class CatalogRepository
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>Переименование зоны магазина у всех товаров.</summary>
+    public int RenameZone(string from, string to)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE products SET zone = $to WHERE zone = $from;";
+        cmd.Parameters.AddWithValue("$to", to);
+        cmd.Parameters.AddWithValue("$from", from);
+        return cmd.ExecuteNonQuery();
+    }
+
     public void SetBarcodes(string id, string barcodes)
     {
         using var c = Open();
@@ -345,8 +360,15 @@ public sealed class CatalogRepository
             if (mode == ImportMode.Merge && keepShopData && existing.TryGetValue(p.Id, out var old))
             {
                 p = incoming.Clone();
-                p.InStock = old.InStock; p.Quantity = old.Quantity;
-                p.PurchasePrice = old.PurchasePrice; p.RetailPrice = old.RetailPrice;
+                // данные магазина берём из базы, только если они там уже заполнены
+                bool hasShopData = old.InStock || old.Quantity > 0 || old.PurchasePrice != null || old.RetailPrice != null;
+                if (hasShopData)
+                {
+                    p.InStock = old.InStock; p.Quantity = old.Quantity;
+                    p.PurchasePrice = old.PurchasePrice; p.RetailPrice = old.RetailPrice;
+                }
+                if (old.HasLocation) { p.Zone = old.Zone; p.Shelf = old.Shelf; }
+                if (old.ShelfPhoto.Length > 0) p.ShelfPhoto = old.ShelfPhoto;
                 p.IsFavorite = old.IsFavorite; p.Notes = old.Notes;
                 p.Barcodes = MergeBarcodes(old.Barcodes, incoming.Barcodes);
                 if (old.ImageSource == "Загружено пользователем") { p.ImageFile = old.ImageFile; p.ImageSource = old.ImageSource; }
