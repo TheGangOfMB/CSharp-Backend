@@ -152,7 +152,7 @@ public sealed class CatalogService
     public void ExportCsv(string path)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Id;Производитель;Название;Категория;Сопротивление;Мощность;Объём;В наличии;Количество;Закупочная цена;Розничная цена");
+        sb.AppendLine("Id;Производитель;Название;Категория;Сопротивление;Мощность;Объём;В наличии;Количество;Закупочная цена;Розничная цена;Штрихкоды");
         foreach (var p in Index.Products)
         {
             string Q(string s) => "\"" + s.Replace("\"", "\"\"") + "\"";
@@ -161,9 +161,96 @@ public sealed class CatalogService
                 Q(Core.Text.Fmt.Resistance(p)), Q(Core.Text.Fmt.Power(p)), Q(Core.Text.Fmt.Capacity(p)),
                 p.InStock ? "да" : "нет", p.Quantity.ToString(CultureInfo.InvariantCulture),
                 p.PurchasePrice?.ToString(CultureInfo.GetCultureInfo("ru-RU")) ?? "",
-                p.RetailPrice?.ToString(CultureInfo.GetCultureInfo("ru-RU")) ?? ""));
+                p.RetailPrice?.ToString(CultureInfo.GetCultureInfo("ru-RU")) ?? "",
+                Q(string.Join(" ", p.BarcodeList))));
         }
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
+    }
+
+    /// <summary>
+    /// Импорт остатков из CSV (формат «CSV для Excel» из этой программы или упрощённый: Id;Количество).
+    /// Обновляются только наличие, количество, цены и штрихкоды. Возвращает (обновлено, не найдено).
+    /// </summary>
+    public (int Updated, List<string> NotFound) ImportStockCsv(string path)
+    {
+        var lines = File.ReadAllLines(path, Encoding.UTF8).Where(l => l.Trim().Length > 0).ToList();
+        if (lines.Count < 2) throw new InvalidDataException("Файл пустой или без строк с товарами.");
+        char sep = lines[0].Count(ch => ch == ';') >= lines[0].Count(ch => ch == ',') ? ';' : ',';
+        var header = ParseCsvLine(lines[0], sep).Select(h => h.Trim().ToLowerInvariant()).ToList();
+        int Col(params string[] names) => header.FindIndex(h => names.Any(n => h.StartsWith(n, StringComparison.Ordinal)));
+        int cId = Col("id", "артикул"), cName = Col("название", "name"), cStock = Col("в наличии", "наличие", "instock"),
+            cQty = Col("количество", "кол", "остаток", "quantity"), cBuy = Col("закуп", "purchase"), cSell = Col("розн", "цена", "price"),
+            cCodes = Col("штрих", "barcode", "ean");
+        if (cId < 0 && cName < 0 && cCodes < 0) throw new InvalidDataException("Нужна колонка «Id», «Название» или «Штрихкоды».");
+
+        var idx = Index;
+        var updates = new List<StockUpdate>();
+        var notFound = new List<string>();
+        foreach (var line in lines.Skip(1))
+        {
+            var f = ParseCsvLine(line, sep);
+            string Get(int i) => i >= 0 && i < f.Count ? f[i].Trim() : "";
+            Product? p = idx.Get(Get(cId));
+            if (p is null && cCodes >= 0)
+                foreach (var code in Get(cCodes).Split([' ', ',', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                    if ((p = idx.FindByBarcode(code)) != null) break;
+            if (p is null && Get(cName).Length > 0)
+                p = idx.Products.FirstOrDefault(x => string.Equals(x.Name, Get(cName), StringComparison.OrdinalIgnoreCase));
+            if (p is null) { notFound.Add(Get(cId).Length > 0 ? Get(cId) : Get(cName)); continue; }
+
+            int? qty = int.TryParse(Get(cQty), out var q) ? q : null;
+            bool? stock = Get(cStock).ToLowerInvariant() switch
+            {
+                "да" or "yes" or "1" or "true" or "есть" or "+" => true,
+                "нет" or "no" or "0" or "false" or "-" => false,
+                _ => qty is null ? null : qty > 0,
+            };
+            decimal? Money(string s) => decimal.TryParse(s.Replace(" ", "").Replace("₽", "").Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var m) ? m : null;
+            var codes = cCodes >= 0 ? string.Join("\n", Get(cCodes).Split([' ', ',', '\n'], StringSplitOptions.RemoveEmptyEntries).Select(Barcode.Normalize).Where(x => x.Length > 0)) : null;
+            updates.Add(new StockUpdate(p.Id, stock, qty, Money(Get(cBuy)), Money(Get(cSell)), string.IsNullOrEmpty(codes) ? null : codes));
+        }
+        var n = _repo.ApplyStock(updates);
+        Reload();
+        return (n, notFound);
+    }
+
+    private static List<string> ParseCsvLine(string line, char sep)
+    {
+        var res = new List<string>();
+        var sb = new StringBuilder();
+        bool quoted = false;
+        for (int i = 0; i < line.Length; i++)
+        {
+            char ch = line[i];
+            if (quoted)
+            {
+                if (ch == '"' && i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
+                else if (ch == '"') quoted = false;
+                else sb.Append(ch);
+            }
+            else if (ch == '"') quoted = true;
+            else if (ch == sep) { res.Add(sb.ToString()); sb.Clear(); }
+            else sb.Append(ch);
+        }
+        res.Add(sb.ToString());
+        return res;
+    }
+
+    /// <summary>Привязывает штрихкод к товару (и отвязывает его от другого товара, если был).</summary>
+    public void AssignBarcode(Product target, string code)
+    {
+        var n = Barcode.Normalize(code);
+        if (n.Length == 0) throw new ArgumentException("Пустой штрихкод.");
+        var updates = new List<StockUpdate>();
+        var owner = Index.FindByBarcode(n);
+        if (owner != null && owner.Id == target.Id) return;
+        if (owner != null)
+        {
+            var rest = string.Join("\n", owner.BarcodeList.Where(b => !Barcode.Variants(Barcode.Normalize(b)).Intersect(Barcode.Variants(n)).Any()));
+            _repo.SetBarcodes(owner.Id, rest);
+        }
+        _repo.SetBarcodes(target.Id, string.Join("\n", target.BarcodeList.Append(n).Distinct()));
+        Reload();
     }
 
     public (int Products, int Links) Import(string path, bool replace)

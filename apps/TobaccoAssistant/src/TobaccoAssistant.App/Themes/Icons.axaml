@@ -47,5 +47,6 @@
   <StreamGeometry x:Key="IconLayers">M12 2 L2 7 L12 12 L22 7 Z M2 17 L12 22 L22 17 M2 12 L12 17 L22 12</StreamGeometry>
   <StreamGeometry x:Key="IconSparkles">M12 3 L13.9 8.1 L19 10 L13.9 11.9 L12 17 L10.1 11.9 L5 10 L10.1 8.1 Z M19 15 L19.8 17.2 L22 18 L19.8 18.8 L19 21 L18.2 18.8 L16 18 L18.2 17.2 Z</StreamGeometry>
   <StreamGeometry x:Key="IconBox">M21 8 L12 3 L3 8 V16 L12 21 L21 16 Z M3 8 L12 13 L21 8 M12 13 V21</StreamGeometry>
+  <StreamGeometry x:Key="IconBarcode">M3 5 V19 M6 5 V19 M10 5 V19 M13 5 V19 M17 5 V19 M21 5 V19 M8 5 V15 M15 5 V15 M19 5 V15</StreamGeometry>
   <StreamGeometry x:Key="IconKeyboard">M2 6 H22 V18 H2 Z M6 10 h0.01 M10 10 h0.01 M14 10 h0.01 M18 10 h0.01 M7 14 H17</StreamGeometry>
 </ResourceDictionary>

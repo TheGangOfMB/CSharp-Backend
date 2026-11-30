@@ -178,6 +178,20 @@ public sealed partial class ManageViewModel : PageViewModel
     }
 
     [RelayCommand]
+    private async Task ImportStock()
+    {
+        await _main.RunSafeAsync(async () =>
+        {
+            var path = await _main.App.PickOpenFileAsync("Импорт остатков и цен", ("CSV (Excel)", ["*.csv", "*.txt"]));
+            if (path is null) return;
+            _main.App.Catalog.CreateBackup(Path.Combine(_main.App.Paths.BackupsDir, $"before-stock-{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.zip"));
+            var (n, notFound) = _main.App.Catalog.ImportStockCsv(path);
+            _main.Toast($"Обновлено позиций: {n}" + (notFound.Count > 0 ? $". Не найдено в каталоге: {notFound.Count} ({string.Join(", ", notFound.Take(3))}{(notFound.Count > 3 ? "…" : "")})" : ""),
+                notFound.Count > 0 ? "info" : "ok");
+        }, "Импорт остатков не выполнен");
+    }
+
+    [RelayCommand]
     private void Backup()
     {
         _main.RunSafe(() =>

@@ -14,6 +14,7 @@ public sealed class CatalogIndex
     private readonly Dictionary<(string, string), CompatibilityLink> _links;
     private readonly Dictionary<string, List<CompatibilityLink>> _byDevice;
     private readonly Dictionary<string, List<CompatibilityLink>> _byConsumable;
+    private readonly Dictionary<string, Product> _byBarcode = new(StringComparer.Ordinal);
 
     public IReadOnlyList<Product> Products { get; }
     public IReadOnlyList<CompatibilityLink> Links { get; }
@@ -33,7 +34,21 @@ public sealed class CatalogIndex
             (_byDevice.TryGetValue(l.DeviceId, out var d) ? d : _byDevice[l.DeviceId] = []).Add(l);
             (_byConsumable.TryGetValue(l.ConsumableId, out var c) ? c : _byConsumable[l.ConsumableId] = []).Add(l);
         }
+        foreach (var p in Products)
+            foreach (var code in p.BarcodeList)
+            {
+                var n = Barcode.Normalize(code);
+                if (n.Length > 0) _byBarcode.TryAdd(n, p);
+            }
         Search = new SearchEngine(Products);
+    }
+
+    /// <summary>Поиск товара по отсканированному штрихкоду.</summary>
+    public Product? FindByBarcode(string? code)
+    {
+        foreach (var v in Barcode.Variants(Barcode.Normalize(code)))
+            if (_byBarcode.TryGetValue(v, out var p)) return p;
+        return null;
     }
 
     public Product? Get(string? id) => id != null && _byId.TryGetValue(id, out var p) ? p : null;

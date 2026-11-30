@@ -1,6 +1,6 @@
 # Скачать Tobacco Assistant
 
-**[TobaccoAssistant-1.0.0-win-x64.zip](TobaccoAssistant-1.0.0-win-x64.zip)** — откройте ссылку и нажмите кнопку **Download** (значок ⬇ справа вверху).
+**[TobaccoAssistant-win-x64.zip](TobaccoAssistant-win-x64.zip)** — откройте ссылку и нажмите кнопку **Download** (значок ⬇ справа вверху).
 
 1. Распакуйте архив в любую папку (например, `C:\TobaccoAssistant`).
 2. Запустите `TobaccoAssistant.exe`. Устанавливать .NET не нужно.

@@ -7,7 +7,7 @@ namespace TobaccoAssistant.Data;
 /// <summary>Хранилище каталога в локальной базе SQLite.</summary>
 public sealed class CatalogRepository
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
     private readonly string _connectionString;
     public string DbPath { get; }
 
@@ -48,6 +48,7 @@ public sealed class CatalogRepository
                 category INTEGER NOT NULL,
                 platform TEXT NOT NULL DEFAULT '',
                 aliases TEXT NOT NULL DEFAULT '',
+                barcodes TEXT NOT NULL DEFAULT '',
                 resistance_ohm REAL NULL,
                 resistance_min_ohm REAL NULL,
                 resistance_max_ohm REAL NULL,
@@ -90,10 +91,29 @@ public sealed class CatalogRepository
             CREATE INDEX IF NOT EXISTS ix_compat_consumable ON compatibility(consumable_id);
             """;
         cmd.ExecuteNonQuery();
+        Migrate(c);
         using var v = c.CreateCommand();
-        v.CommandText = "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', $v);";
+        v.CommandText = "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', $v);";
         v.Parameters.AddWithValue("$v", SchemaVersion.ToString(CultureInfo.InvariantCulture));
         v.ExecuteNonQuery();
+    }
+
+    /// <summary>Обновление базы, созданной прежней версией программы (без потери данных).</summary>
+    private static void Migrate(SqliteConnection c)
+    {
+        var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var info = c.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(products);";
+            using var r = info.ExecuteReader();
+            while (r.Read()) cols.Add(r.GetString(1));
+        }
+        if (!cols.Contains("barcodes"))
+        {
+            using var alter = c.CreateCommand();
+            alter.CommandText = "ALTER TABLE products ADD COLUMN barcodes TEXT NOT NULL DEFAULT '';";
+            alter.ExecuteNonQuery();
+        }
     }
 
     // ---------- чтение ----------
@@ -147,7 +167,7 @@ public sealed class CatalogRepository
         return new Product
         {
             Id = S("id"), Name = S("name"), Brand = S("brand"), Category = (ProductCategory)r.GetInt32(r.GetOrdinal("category")),
-            Platform = S("platform"), Aliases = S("aliases"),
+            Platform = S("platform"), Aliases = S("aliases"), Barcodes = S("barcodes"),
             ResistanceOhm = D("resistance_ohm"), ResistanceMinOhm = D("resistance_min_ohm"), ResistanceMaxOhm = D("resistance_max_ohm"),
             ResistanceText = S("resistance_text"), PowerMinW = D("power_min_w"), PowerMaxW = D("power_max_w"),
             CapacityMl = D("capacity_ml"), CapacityText = S("capacity_text"), BatteryMah = I("battery_mah"),
@@ -167,7 +187,7 @@ public sealed class CatalogRepository
 
     private static readonly string[] Columns =
     [
-        "id", "name", "brand", "category", "platform", "aliases", "resistance_ohm", "resistance_min_ohm", "resistance_max_ohm",
+        "id", "name", "brand", "category", "platform", "aliases", "barcodes", "resistance_ohm", "resistance_min_ohm", "resistance_max_ohm",
         "resistance_text", "power_min_w", "power_max_w", "capacity_ml", "capacity_text", "battery_mah", "fill_type", "coil_type",
         "pack_qty", "summary", "features", "limitations", "notes", "image_file", "image_source", "source_urls", "verified_on",
         "source_kind", "in_stock", "quantity", "purchase_price", "retail_price", "is_favorite", "created_at", "updated_at",
@@ -178,7 +198,7 @@ public sealed class CatalogRepository
         object N(object? v) => v ?? DBNull.Value;
         var values = new object[]
         {
-            p.Id, p.Name, p.Brand, (int)p.Category, p.Platform, p.Aliases, N(p.ResistanceOhm), N(p.ResistanceMinOhm), N(p.ResistanceMaxOhm),
+            p.Id, p.Name, p.Brand, (int)p.Category, p.Platform, p.Aliases, p.Barcodes, N(p.ResistanceOhm), N(p.ResistanceMinOhm), N(p.ResistanceMaxOhm),
             p.ResistanceText, N(p.PowerMinW), N(p.PowerMaxW), N(p.CapacityMl), p.CapacityText, N(p.BatteryMah), p.FillType, p.CoilType,
             N(p.PackQty), p.Summary, p.Features, p.Limitations, p.Notes, p.ImageFile, p.ImageSource, p.SourceUrls, p.VerifiedOn,
             p.SourceKind, p.InStock ? 1 : 0, p.Quantity,
@@ -271,6 +291,17 @@ public sealed class CatalogRepository
         cmd.ExecuteNonQuery();
     }
 
+    public void SetBarcodes(string id, string barcodes)
+    {
+        using var c = Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE products SET barcodes = $b, updated_at = $u WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$b", barcodes);
+        cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     public void SetStock(string id, bool inStock, int quantity)
     {
         using var c = Open();
@@ -307,8 +338,19 @@ public sealed class CatalogRepository
             del.CommandText = "DELETE FROM compatibility; DELETE FROM products;";
             del.ExecuteNonQuery();
         }
-        foreach (var p in package.Products)
+        foreach (var incoming in package.Products)
         {
+            var p = incoming;
+            // При слиянии данные магазина (наличие, цены, штрихкоды, избранное, заметки, фото пользователя) не затираются
+            if (mode == ImportMode.Merge && keepShopData && existing.TryGetValue(p.Id, out var old))
+            {
+                p = incoming.Clone();
+                p.InStock = old.InStock; p.Quantity = old.Quantity;
+                p.PurchasePrice = old.PurchasePrice; p.RetailPrice = old.RetailPrice;
+                p.IsFavorite = old.IsFavorite; p.Notes = old.Notes;
+                p.Barcodes = MergeBarcodes(old.Barcodes, incoming.Barcodes);
+                if (old.ImageSource == "Загружено пользователем") { p.ImageFile = old.ImageFile; p.ImageSource = old.ImageSource; }
+            }
             using var cmd = c.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = UpsertSql;
@@ -326,6 +368,37 @@ public sealed class CatalogRepository
         }
         tx.Commit();
         return (package.Products.Count, links);
+    }
+
+    private static string MergeBarcodes(string a, string b)
+        => string.Join("\n", (a + "\n" + b).Split(['\n', ';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal));
+
+    /// <summary>Частичное обновление ассортимента: наличие, количество, цены, штрихкоды. Пустые значения не меняют поле.</summary>
+    public int ApplyStock(IEnumerable<StockUpdate> updates)
+    {
+        using var c = Open();
+        using var tx = c.BeginTransaction();
+        int n = 0;
+        foreach (var u in updates)
+        {
+            var sets = new List<string>();
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            if (u.InStock is { } s) { sets.Add("in_stock = $s"); cmd.Parameters.AddWithValue("$s", s ? 1 : 0); }
+            if (u.Quantity is { } q) { sets.Add("quantity = $q"); cmd.Parameters.AddWithValue("$q", Math.Max(0, q)); }
+            if (u.PurchasePrice is { } pp) { sets.Add("purchase_price = $pp"); cmd.Parameters.AddWithValue("$pp", pp.ToString(CultureInfo.InvariantCulture)); }
+            if (u.RetailPrice is { } rp) { sets.Add("retail_price = $rp"); cmd.Parameters.AddWithValue("$rp", rp.ToString(CultureInfo.InvariantCulture)); }
+            if (!string.IsNullOrWhiteSpace(u.Barcodes)) { sets.Add("barcodes = $b"); cmd.Parameters.AddWithValue("$b", u.Barcodes); }
+            if (sets.Count == 0) continue;
+            sets.Add("updated_at = $u");
+            cmd.Parameters.AddWithValue("$u", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            cmd.Parameters.AddWithValue("$id", u.Id);
+            cmd.CommandText = $"UPDATE products SET {string.Join(", ", sets)} WHERE id = $id;";
+            n += cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+        return n;
     }
 
     public CatalogPackage Export(string note = "")

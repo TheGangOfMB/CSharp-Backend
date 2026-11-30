@@ -129,6 +129,37 @@ Shot("26-narrow-window");
 Step("toast", () => { w.Width = 1440; w.Height = 900; vm.OpenProduct("smoant-k-4-coil"); ((ProductViewModel)vm.CurrentPage).ToggleFavoriteCommand.Execute(null); });
 Shot("27-toast", 8);
 
+// --- эмуляция USB-сканера: быстрый ввод цифр + Enter ---
+void Scan(string code)
+{
+    w.Focus();
+    w.KeyTextInput(code);
+    w.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
+}
+Step("scan unknown", () => { vm.Navigate("home"); Pump(4); Scan("4607012345674"); });
+Shot("28-scan-unknown");
+Step("scan assign", () =>
+{
+    if (vm.CurrentPage is not BarcodeAssignViewModel a) throw new Exception("не открылся экран привязки, страница: " + vm.CurrentPage.GetType().Name);
+    a.Query = "corex 0.8 3";
+    a.AssignCommand.Execute(a.Results.First(r => r.Id == "vaporesso-xros-corex3-08-3ml"));
+});
+Step("scan known", () => { vm.Navigate("home"); Pump(4); Scan("4607012345674"); });
+Step("scan check", () =>
+{
+    if (vm.CurrentPage is not ProductViewModel pv || pv.Product?.Id != "vaporesso-xros-corex3-08-3ml")
+        throw new Exception("скан привязанного кода не открыл товар: " + vm.CurrentPage.GetType().Name);
+});
+Shot("29-scan-known", 12);
+Step("slow typing is not a scan", () =>
+{
+    vm.Navigate("home"); Pump(4);
+    var before = vm.CurrentPage;
+    foreach (var ch in "4607012345674") { w.KeyTextInput(ch.ToString()); Thread.Sleep(150); }
+    w.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
+    if (vm.CurrentPage is BarcodeAssignViewModel) throw new Exception("ручной медленный ввод ошибочно принят за скан");
+});
+
 var log = Path.Combine(dataDir, "app.log");
 if (File.Exists(log)) { Console.WriteLine("--- app.log ---"); Console.WriteLine(File.ReadAllText(log)); }
 Console.WriteLine(errors == 0 ? "OK: все сценарии выполнены" : $"ОШИБОК: {errors}");

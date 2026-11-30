@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using TobaccoAssistant.App.Services;
 using TobaccoAssistant.App.ViewModels;
@@ -37,6 +38,46 @@ public partial class MainWindow : Window
             UpdateSidebar();
         };
         SizeChanged += (_, _) => UpdateSidebar();
+        // Сканер штрихкодов работает как клавиатура: очень быстро «печатает» код и жмёт Enter.
+        AddHandler(TextInputEvent, OnScanTextInput, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, OnScanKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    private readonly System.Text.StringBuilder _scanBuffer = new();
+    private DateTime _scanFirst, _scanLast;
+    /// <summary>Средний интервал между символами, при котором ввод считается сканером (человек печатает медленнее).</summary>
+    private const double ScanMaxAvgMs = 45;
+    private const double ScanGapResetMs = 120;
+
+    private void OnScanTextInput(object? sender, TextInputEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.Text)) return;
+        var now = DateTime.UtcNow;
+        if (_scanBuffer.Length > 0 && (now - _scanLast).TotalMilliseconds > ScanGapResetMs) _scanBuffer.Clear();
+        if (_scanBuffer.Length == 0) _scanFirst = now;
+        _scanBuffer.Append(e.Text);
+        _scanLast = now;
+    }
+
+    private void OnScanKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return)) return;
+        var code = _scanBuffer.ToString();
+        var now = DateTime.UtcNow;
+        bool fast = code.Length >= 6
+                    && (now - _scanLast).TotalMilliseconds < ScanGapResetMs
+                    && (_scanLast - _scanFirst).TotalMilliseconds / Math.Max(1, code.Length - 1) <= ScanMaxAvgMs;
+        _scanBuffer.Clear();
+        if (!fast || DataContext is not MainViewModel vm) return;
+
+        var focused = FocusManager?.GetFocusedElement();
+        // в поле «Штрихкоды» редактора скан просто вписывается
+        if (focused is TextBox { Tag: "barcode" }) return;
+        // убираем «напечатанные» сканером символы из поля, где стоял курсор
+        if (focused is TextBox tb && tb.Text is { } t && t.EndsWith(code, StringComparison.Ordinal))
+            tb.Text = t[..^code.Length];
+        e.Handled = true;
+        vm.HandleScan(code);
     }
 
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)

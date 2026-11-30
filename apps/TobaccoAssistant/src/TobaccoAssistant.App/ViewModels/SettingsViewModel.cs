@@ -21,6 +21,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     public string Stats { get; private set; } = "";
     public string BackupsInfo { get; private set; } = "";
     public bool IsPortable => _main.App.Paths.IsPortable;
+    public string LastScan => string.IsNullOrEmpty(_main.LastScan) ? "ещё не было" : _main.LastScan;
 
     public SettingsViewModel(MainViewModel main)
     {

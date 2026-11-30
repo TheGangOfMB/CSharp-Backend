@@ -96,6 +96,7 @@ public sealed partial class ProductViewModel : PageViewModel
         S("Количество в упаковке", p.PackQty is { } q2 ? $"{q2} шт." : null);
         if (Specs.All(s => s.Label != "Тип заправки") && p.IsConsumable) Specs.Add(new("Тип заправки", "не указан производителем"));
         if (Specs.All(s => s.Label != "Тип испарителя") && p.IsConsumable) Specs.Add(new("Тип испарителя", "не указан производителем"));
+        S("Штрихкоды", string.Join(", ", p.BarcodeList));
         S("Розничная цена", p.RetailPrice is null ? null : Fmt.Money(p.RetailPrice));
         S("Наличие", Item.StockText);
 

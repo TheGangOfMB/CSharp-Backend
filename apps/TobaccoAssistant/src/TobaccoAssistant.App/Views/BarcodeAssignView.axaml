@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TobaccoAssistant.App.ViewModels"
+             xmlns:c="using:TobaccoAssistant.App.Controls"
+             x:Class="TobaccoAssistant.App.Views.BarcodeAssignView"
+             x:DataType="vm:BarcodeAssignViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,4,32,40" Spacing="20" MaxWidth="900" HorizontalAlignment="Left" Classes="fadein">
+      <Border Classes="card" Padding="22,18">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource AccentSoft}" VerticalAlignment="Top">
+            <Path Classes="icon" Data="{StaticResource IconBarcode}" Width="26" Height="26" Stroke="{DynamicResource Accent}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="6">
+            <TextBlock Classes="overline" Text="ШТРИХКОД НЕ НАЙДЕН В БАЗЕ" />
+            <SelectableTextBlock Text="{Binding Code}" FontSize="28" FontWeight="SemiBold" LetterSpacing="1.5" />
+            <TextBlock Classes="caption muted" Text="{Binding ChecksumText}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Найдите товар ниже и нажмите «Привязать» — в следующий раз сканер сразу откроет его карточку. Привязку делают один раз на каждый вид товара." />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Panel>
+        <TextBox Text="{Binding Query}" Watermark="Какой это товар? Например: corex 0.8, vmate v4…" Padding="38,9,12,9" FontSize="14.5" x:Name="QueryBox" />
+        <Path Classes="icon" Data="{StaticResource IconSearch}" HorizontalAlignment="Left" Margin="13,0,0,0" IsHitTestVisible="False" Stroke="{DynamicResource Text3}" />
+      </Panel>
+      <TextBlock Classes="caption subtle" Text="Без запроса показаны недавно открытые товары" />
+      <ItemsControl ItemsSource="{Binding Results}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:ProductItem">
+            <Border Classes="card" Padding="12" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <c:ProductImage Width="52" Height="52" CornerRadius="10" Source="{Binding Thumb}" HasImage="{Binding HasImage}" Monogram="{Binding Monogram}" MonogramSize="18" ImagePadding="3" />
+                <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center" Spacing="2">
+                  <c:HighlightTextBlock SourceText="{Binding Name}" Spans="{Binding Highlights}" HighlightBrush="{DynamicResource Accent}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="caption muted"><Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding Resistance}" /><Run Text=" · " /><Run Text="{Binding StockText}" /></TextBlock>
+                </StackPanel>
+                <Button Grid.Column="2" Classes="primary" Content="Привязать" VerticalAlignment="Center"
+                        Command="{Binding $parent[UserControl].((vm:BarcodeAssignViewModel)DataContext).AssignCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button Content="Отмена" Command="{Binding CancelCommand}" HorizontalAlignment="Left" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

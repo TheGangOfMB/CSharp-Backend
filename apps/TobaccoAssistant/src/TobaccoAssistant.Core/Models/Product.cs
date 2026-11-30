@@ -18,6 +18,9 @@ public sealed class Product
     /// <summary>Дополнительные варианты названия для поиска (русские, сокращения), через «;».</summary>
     public string Aliases { get; set; } = "";
 
+    /// <summary>Штрихкоды (EAN/UPC), по одному на строку. Один товар может иметь несколько (упаковка, цвет).</summary>
+    public string Barcodes { get; set; } = "";
+
     /// <summary>Сопротивление расходника, Ом.</summary>
     public double? ResistanceOhm { get; set; }
     /// <summary>Допустимое сопротивление устройства: минимум, Ом.</summary>
@@ -79,6 +82,9 @@ public sealed class Product
 
     public IEnumerable<string> SourceList =>
         SourceUrls.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public IEnumerable<string> BarcodeList =>
+        Barcodes.Split(['\n', ';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     public IEnumerable<string> FeatureList =>
         Features.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);

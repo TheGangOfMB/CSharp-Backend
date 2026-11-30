@@ -28,6 +28,9 @@
         <Button Margin="0,0,6,6" Command="{Binding ExportJsonCommand}" ToolTip.Tip="Только данные (JSON)">
           <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconDownload}" Width="15" Height="15" /><TextBlock Text="JSON" /></StackPanel>
         </Button>
+        <Button Margin="0,0,6,6" Command="{Binding ImportStockCommand}" ToolTip.Tip="Загрузить наличие, количество и цены из CSV (Excel)">
+          <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconPackage}" Width="15" Height="15" /><TextBlock Text="Импорт остатков" /></StackPanel>
+        </Button>
         <Button Margin="0,0,6,6" Command="{Binding ExportCsvCommand}" ToolTip.Tip="Остатки и цены для Excel">
           <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconTable}" Width="15" Height="15" /><TextBlock Text="CSV для Excel" /></StackPanel>
         </Button>
@@ -149,6 +152,10 @@
                             <TextBlock Classes="caption subtle" Margin="0,4,0,0" TextWrapping="Wrap" Text="Используется проверкой совместимости: расходники другой системы посадки помечаются как несовместимые." />
                           </StackPanel>
                           <StackPanel><TextBlock Classes="label" Text="Другие названия для поиска (через ;)" /><TextBox Text="{Binding Aliases}" Watermark="иксрос; хрос" /></StackPanel>
+                          <StackPanel>
+                            <TextBlock Classes="label" Text="Штрихкоды (каждый с новой строки) — поставьте курсор и отсканируйте товар" />
+                            <TextBox Text="{Binding Barcodes}" Tag="barcode" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" VerticalContentAlignment="Top" Watermark="4600000000000" />
+                          </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="8">
                           <TextBlock Classes="h3" Text="Фото" />

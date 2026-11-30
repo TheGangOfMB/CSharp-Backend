@@ -38,6 +38,7 @@ public sealed partial class EditorViewModel : ViewModelBase
     [ObservableProperty] private int _categoryIndex;
     [ObservableProperty] private string _platform = "";
     [ObservableProperty] private string _aliases = "";
+    [ObservableProperty] private string _barcodes = "";
     [ObservableProperty] private string _resistance = "";
     [ObservableProperty] private string _resistanceMin = "";
     [ObservableProperty] private string _resistanceMax = "";
@@ -113,7 +114,7 @@ public sealed partial class EditorViewModel : ViewModelBase
 
     private void FillFrom(Product p)
     {
-        Name = p.Name; Brand = p.Brand; CategoryIndex = (int)p.Category; Platform = p.Platform; Aliases = p.Aliases;
+        Name = p.Name; Brand = p.Brand; CategoryIndex = (int)p.Category; Platform = p.Platform; Aliases = p.Aliases; Barcodes = p.Barcodes;
         Resistance = Fmt.Inv(p.ResistanceOhm); ResistanceMin = Fmt.Inv(p.ResistanceMinOhm); ResistanceMax = Fmt.Inv(p.ResistanceMaxOhm);
         ResistanceText = p.ResistanceText; PowerMin = Fmt.Inv(p.PowerMinW); PowerMax = Fmt.Inv(p.PowerMaxW);
         Capacity = Fmt.Inv(p.CapacityMl); CapacityText = p.CapacityText; Battery = p.BatteryMah?.ToString(CultureInfo.InvariantCulture) ?? "";
@@ -213,6 +214,9 @@ public sealed partial class EditorViewModel : ViewModelBase
         foreach (var u in SourceUrls.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             if (!Uri.TryCreate(u, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https"))
                 errors.Add($"Источник «{u}» — не ссылка (должен начинаться с http:// или https://)");
+        foreach (var code in Barcodes.Split(['\n', ';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (_main.App.Catalog.Index.FindByBarcode(code) is { } other && other.Id != _originalId)
+                errors.Add($"Штрихкод {code} уже привязан к «{other.Name}»");
         if (errors.Count > 0)
         {
             Error = string.Join("\n", errors);
@@ -223,6 +227,8 @@ public sealed partial class EditorViewModel : ViewModelBase
 
         var p = _source.Clone();
         p.Name = Name.Trim(); p.Brand = Brand.Trim(); p.Category = (ProductCategory)CategoryIndex; p.Platform = Platform.Trim(); p.Aliases = Aliases.Trim();
+        p.Barcodes = string.Join("\n", Barcodes.Split(['\n', ';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(Core.Barcode.Normalize).Where(b => b.Length > 0).Distinct());
         p.ResistanceOhm = IsConsumable ? r : null;
         p.ResistanceMinOhm = IsDevice ? rmin : null; p.ResistanceMaxOhm = IsDevice ? rmax : null;
         p.ResistanceText = ResistanceText.Trim(); p.PowerMinW = pmin; p.PowerMaxW = pmax;

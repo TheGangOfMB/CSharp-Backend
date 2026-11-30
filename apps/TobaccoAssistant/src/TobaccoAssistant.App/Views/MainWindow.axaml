@@ -20,6 +20,7 @@
     <DataTemplate DataType="vm:BrandsViewModel"><v:BrandsView /></DataTemplate>
     <DataTemplate DataType="vm:ManageViewModel"><v:ManageView /></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView /></DataTemplate>
+    <DataTemplate DataType="vm:BarcodeAssignViewModel"><v:BarcodeAssignView /></DataTemplate>
   </Window.DataTemplates>
 
   <Window.KeyBindings>

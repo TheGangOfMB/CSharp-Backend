@@ -26,6 +26,19 @@
       </Border>
 
       <Border Classes="card" Padding="20,16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h3" Text="Сканер штрихкодов" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" LineHeight="20"
+                     Text="Подключите USB-сканер (обычный режим «клавиатура», с Enter после кода). Когда окно Tobacco Assistant активно, просто отсканируйте товар — откроется его карточка с наличием и совместимостью. Незнакомый код программа предложит привязать к товару — это делается один раз." />
+          <TextBlock Classes="caption subtle" TextWrapping="Wrap"
+                     Text="Сканер «печатает» в то окно, которое сейчас активно: чтобы пробить товар в кассе, переключитесь в кассовую программу, чтобы найти в справочнике — в Tobacco Assistant. Код можно и вбить вручную в строку поиска." />
+          <TextBlock Classes="caption" Foreground="{DynamicResource Text2}">
+            <Run Text="Последний скан: " /><Run Text="{Binding LastScan}" FontWeight="SemiBold" />
+          </TextBlock>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="20,16">
         <StackPanel Spacing="16">
           <TextBlock Classes="h3" Text="Данные и резервные копии" />
           <Grid ColumnDefinitions="*,Auto">

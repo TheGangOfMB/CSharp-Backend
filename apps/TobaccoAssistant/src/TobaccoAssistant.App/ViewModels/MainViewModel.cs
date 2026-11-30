@@ -151,6 +151,29 @@ public sealed partial class MainViewModel : ViewModelBase
     [RelayCommand] private void OpenItem(ProductItem? item) { if (item != null) OpenProduct(item.Id); }
     [RelayCommand] private void OpenCompatItem(CompatItem? item) { if (item != null) OpenProduct(item.Item.Id); }
 
+    [ObservableProperty] private string _lastScan = "";
+
+    /// <summary>Сканер штрихкодов прислал код: открываем товар или предлагаем привязать код.</summary>
+    public void HandleScan(string rawCode)
+    {
+        var code = Core.Barcode.Normalize(rawCode);
+        if (code.Length == 0) return;
+        LastScan = code;
+        IsSuggestOpen = false;
+        var p = _app.Catalog.Index.FindByBarcode(code);
+        if (p != null)
+        {
+            SearchText = "";
+            IsSuggestOpen = false;
+            OpenProduct(p.Id);
+            Toast($"Штрихкод {code}: {p.Name} — {(p.InStock ? (p.Quantity > 0 ? $"в наличии, {p.Quantity} шт." : "в наличии") : "нет в наличии")}");
+        }
+        else
+        {
+            Show(new BarcodeAssignViewModel(this, code), clearHistory: false);
+        }
+    }
+
     public void OpenBrand(string brand) => Show(new CatalogViewModel(this, CatalogMode.All, brand), clearHistory: false);
 
     public void OpenCompat(string? deviceId = null, string? consumableId = null)
@@ -182,7 +205,12 @@ public sealed partial class MainViewModel : ViewModelBase
         Suggestions.Clear();
         if (string.IsNullOrWhiteSpace(SearchText)) { IsSuggestOpen = false; return; }
         var idx = _app.Catalog.Index;
-        var hits = idx.Search.Search(SearchText, 60);
+        var hits = idx.Search.Search(SearchText, 60).ToList();
+        if (Core.Barcode.LooksLikeBarcode(SearchText) && idx.FindByBarcode(SearchText) is { } byCode)
+        {
+            hits.RemoveAll(h => h.Product.Id == byCode.Id);
+            hits.Insert(0, new Core.Search.SearchHit { Product = byCode, Score = 1000 });
+        }
         foreach (var h in hits.Take(8))
             Suggestions.Add(new ProductItem(h.Product, idx.CountCompatible(h.Product), _app.Catalog.ImagePath(h.Product), h.Highlights));
         SuggestFooter = hits.Count == 0
@@ -196,6 +224,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (SelectedSuggestion is { } s) { ChooseSuggestion(s); return; }
         if (string.IsNullOrWhiteSpace(SearchText)) return;
+        if (Core.Barcode.LooksLikeBarcode(SearchText)) { var code = SearchText; SearchText = ""; HandleScan(code); return; }
         IsSuggestOpen = false;
         OpenSearch(SearchText.Trim());
     }
