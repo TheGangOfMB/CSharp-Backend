@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light;
+  background: #f5f2ea;
+  color: #242d2a;
+  font: 17px/1.6 "Segoe UI", sans-serif;
+}
+main { max-width: 42rem; margin: 3rem auto; padding: 0 1.25rem 2rem; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.18; }
+h1 { font-size: clamp(2rem, 5vw, 3rem); }
+a { color: #16604e; }
+pre { overflow: auto; padding: 1rem; background: #fffdf8; border-left: 3px solid #16604e; }
+code { font-family: Consolas, monospace; }
+@media print {
+  :root, pre { background: white; }
+  main { margin: 0 auto; padding: 0; }
+  pre { white-space: pre-wrap; break-inside: avoid; }
+}

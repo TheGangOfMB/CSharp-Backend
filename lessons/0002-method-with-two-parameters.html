@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Метод с двумя параметрами</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+  <h1>Метод с двумя параметрами</h1>
+  <p>В API заказов сумма и процент скидки могут меняться от запроса к запросу. Передадим оба значения в метод, чтобы один расчёт работал для разных заказов.</p>
+  <h2>Пример</h2>
+  <pre><code>decimal total = AddDelivery(500m, 60m);
+Console.WriteLine(total); // 560
+
+static decimal AddDelivery(decimal amount, decimal deliveryFee)
+{
+    return amount + deliveryFee;
+}</code></pre>
+  <p>При этом вызове первый аргумент, <code>500m</code>, попадает в <code>amount</code>, а второй, <code>60m</code>, — в <code>deliveryFee</code>. Результат вызова сохраняется в <code>total</code>.</p>
+  <h2>Твоя задача</h2>
+  <p>Напиши метод <code>ApplyDiscount(decimal amount, decimal percent)</code>, который возвращает цену после скидки. Для вызова <code>ApplyDiscount(800m, 15m)</code> ожидаем <code>680</code>. Сохрани результат в переменной <code>total</code> и выведи её.</p>
+  <p>Начни с перевода процента в долю. Например, 15% — это 0,15. Если застрянешь, попроси подсказку.</p>
+  <p><a href="0001-use-a-return-value.html">Прошлый урок</a> · <a href="../reference/return-values.html">Памятка по return</a> · <a href="https://learn.microsoft.com/ru-ru/dotnet/csharp/methods">Microsoft Learn — Методы в C#</a></p>
+</main>
+</body>
+</html>

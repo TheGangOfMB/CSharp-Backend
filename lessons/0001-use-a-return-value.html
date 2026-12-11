@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как использовать результат метода</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+  <h1>Как использовать результат метода</h1>
+  <p>В API итог расчёта может попасть в HTTP-ответ. Чтобы использовать результат вычисления, сохрани значение вызова в переменной или передай его дальше.</p>
+  <h2>Пример</h2>
+  <pre><code>decimal subtotal = 500m;
+decimal total = AddDelivery(subtotal);
+Console.WriteLine(total); // 550
+
+static decimal AddDelivery(decimal amount)
+{
+    return amount + 50m;
+}</code></pre>
+  <p><code>return</code> делает <code>550m</code> результатом вызова. Присваивание сохраняет его в <code>total</code>. В <code>subtotal</code> по-прежнему <code>500m</code>.</p>
+  <h2>Твоя задача</h2>
+  <p>В этом коде теряется результат расчёта. Измени только строку вызова, чтобы на экране было <code>450</code>.</p>
+  <pre><code>decimal total = 400m;
+AddServiceFee(total);
+Console.WriteLine(total);
+
+static decimal AddServiceFee(decimal amount)
+{
+    return amount + 50m;
+}</code></pre>
+  <p>Пришли строку и объясни, что записывается в <code>total</code>. Если застрянешь, попроси подсказку.</p>
+  <p><a href="../reference/return-values.html">Памятка по return</a> · <a href="https://learn.microsoft.com/en-us/dotnet/csharp/methods#return-values">Microsoft Learn — Return values</a></p>
+</main>
+</body>
+</html>

@@ -6,6 +6,8 @@ class Project
 {
     static void Main(string[] args)
     {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        
         Order order = new Order();
         Money money = new Money();
 
